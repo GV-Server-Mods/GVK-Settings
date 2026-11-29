@@ -80,7 +80,7 @@ A new `Content/Data/Cubeblocks/GVK_Blockers.sbc` in GVK_Settings, with SC's six 
 
 They are unbreakable again, as SC meant: 0 % damage taken, no deformation. `GVK_ArmorBalance.cs` skips the six subtypes, so none of its balance changes apply to them.
 
-`BlockRestrictions_GVK.sbc` gives the new IDs the same rules SC's had: NPC static grids only, not for players or unowned grids. The world configs have no entries for the new IDs yet, so these defaults apply on the next load. SC's entries stay until SC is removed. GVK Admin Blocks lists the six new blocks in place of SC's.
+`BlockRestrictions_GVK.sbc` gives the new IDs the same rules SC's had: NPC static grids only, not for players or unowned grids. The unowned-grid rules added on 2026-11-28 (hub #829) leave these rows as they were. The world configs have no entries for the new IDs yet, so these defaults apply on the next load. SC's entries stay until SC is removed. GVK Admin Blocks lists the six new blocks in place of SC's.
 
 ### Switching over
 
