@@ -22,6 +22,7 @@ scripts:
   - ModScripts/GVK_PredictionSwitcher.cs: Client only: the integrated Multiplayer Prediction Switcher
 commands:
   - /toggleprediction: Client only: switch the multiplayer prediction mode
+checked: 2026-11-29
 ---
 
 # Safezone, armor and utility scripts
