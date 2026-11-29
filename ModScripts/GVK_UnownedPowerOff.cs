@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Sandbox.Game.Entities;
 using Sandbox.ModAPI;
@@ -20,7 +21,7 @@ namespace GVK_UnownedPowerOff
         private const int ADDED_DELAY = 180;    // a new grid waits 3 s for MES, pastes and splits to set its owner
         private const int CHANGED_DELAY = 30;
 
-        private bool isServer;
+        private bool isServer, groupsHooked;
         private int tick;
         private readonly HashSet<IMyCubeGrid> grids = new HashSet<IMyCubeGrid>();
         private readonly HashSet<IMyGridGroupData> groups = new HashSet<IMyGridGroupData>();
@@ -35,12 +36,15 @@ namespace GVK_UnownedPowerOff
             isServer = MyAPIGateway.Session.IsServer;
             if (!isServer) return;
             MyAPIGateway.Entities.OnEntityAdd += EntityAdd;
-            MyAPIGateway.GridGroups.OnGridGroupCreated += GroupCreated;
         }
 
         public override void BeforeStart()
         {
             if (!isServer) return;
+            // Not in LoadData: the game's grid groups are created by another session component, which may load after
+            // this one (a Torch server threw a NullReferenceException here, 2026-11-29).
+            MyAPIGateway.GridGroups.OnGridGroupCreated += GroupCreated;
+            groupsHooked = true;
             var entities = new HashSet<IMyEntity>();
             MyAPIGateway.Entities.GetEntities(entities);
             foreach (var e in entities) EntityAdd(e);
@@ -183,7 +187,9 @@ namespace GVK_UnownedPowerOff
         {
             if (!isServer) return;
             MyAPIGateway.Entities.OnEntityAdd -= EntityAdd;
-            MyAPIGateway.GridGroups.OnGridGroupCreated -= GroupCreated;
+            // The game may unload its grid groups first; they drop every handler then, and removing one would throw.
+            if (groupsHooked)
+                try { MyAPIGateway.GridGroups.OnGridGroupCreated -= GroupCreated; } catch (NullReferenceException) { }
             foreach (var g in new List<IMyGridGroupData>(groups)) GroupReleased(g);
             foreach (var grid in new List<IMyCubeGrid>(grids)) GridClosed(grid);
         }
