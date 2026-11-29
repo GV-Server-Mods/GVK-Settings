@@ -62,6 +62,7 @@ Server plugin commands (`/alliance`, `/pipeline`, `/hangar`, `/core check`, `/bo
 | `SafezoneH2.cs` | Refills jetpack hydrogen inside any enabled safezone | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
 | `GVK_ArmorBalance.cs` | Armor deformation and resistance tuning | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
 | `UndergroundMonitor.cs` | Switches off blocks buried under the terrain (ToolCore drills exempt) | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
+| `GVK_UnownedPowerOff.cs` | Server only: keeps the power of grids owned by nobody switched off | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
 | `ToolEnhancer.cs` | Slightly larger ship grinder inventory so they clog less | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
 | `NoMinPrice.cs` | Lets custom player store listings go down to a price of 1 | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
 | `FixUnknownSignal.cs` | Server only: reassigns an unknown signal that picked a real player's ID | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
@@ -89,6 +90,7 @@ This repo enforces the zone, KOTH, safezone and underground rules. The rest are 
 | Production, drills and military weapons by zone | `LimitedProdZone_*.cs` |
 | KOTH sites (no large grids, no thrusters, no player safezones in range) | `NoLargeGridZone_*.cs`, `NoThrusterZone_*.cs`, `KOTHNoSafezone_*.cs` |
 | Bases hidden under the terrain | `UndergroundMonitor.cs` |
+| Grids owned by nobody (no cores, no safe zones, no power) | `BlockRestrictions_GVK.sbc` and `GVK_UnownedPowerOff.cs` |
 | Banned and capped blocks | `Content/Data/BlockRestrictions_GVK.sbc` (read by the Block Restrictions mod) |
 | Grid size, speed, MP and UP budgets | The Ship Core Framework pack, [GVK-ShipCoreFramework](https://github.com/GV-Server-Mods/GVK-ShipCoreFramework) |
 | Safezone sieges and the enemy check | [GVK-SiegeableSafeZones-NPC](https://github.com/GV-Server-Mods/GVK-SiegeableSafeZones-NPC) |
