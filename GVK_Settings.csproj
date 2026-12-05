@@ -34,4 +34,10 @@
     <AdditionalFiles Remove="Content\Data\SBC files can go here" />
     <None Remove="thumb.png" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="tests\**;out\**" />
+    <EmbeddedResource Remove="tests\**;out\**" />
+    <None Remove="tests\**;out\**" />
+    <AdditionalFiles Remove="tests\**;out\**" />
+  </ItemGroup>
 </Project>

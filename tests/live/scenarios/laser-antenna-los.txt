@@ -1,0 +1,38 @@
+# E1 (hub #644): laser antennas link without line of sight. GVK_ArmorBalance.cs clears RequireLineOfSight on every
+# laser antenna definition at load; two antennas 2 km apart with an asteroid between them must still connect.
+# A connection takes up to about 90 s (the antennas turn), so each wait is 120 s.
+set world GameMode=Survival
+set-los reset
+antennas-los
+summon asteroid rock at=space size=512
+voxel fill rock radius=40 mat=Stone_01
+until world voxel.content:rock>200 within=10
+# Controls: with line of sight required again (antennas read the flag when built), a pair with the asteroid
+# between them stays unconnected while a pair beside the asteroid connects.
+set-los true
+build c LargeBlockBatteryBlock@0,0,0 LargeBlockLaserAntenna@0,1,0:Forward,Up at=rock+0,0,1000 station noplate
+build d LargeBlockBatteryBlock@0,0,0 LargeBlockLaserAntenna@0,1,0:Backward,Up at=rock+0,0,-1000 station noplate
+build e LargeBlockBatteryBlock@0,0,0 LargeBlockLaserAntenna@0,1,0:Forward,Up at=rock+300,0,1000 station noplate
+build f LargeBlockBatteryBlock@0,0,0 LargeBlockLaserAntenna@0,1,0:Backward,Up at=rock+300,0,-1000 station noplate
+until c/Laser working=true within=5
+until d/Laser working=true within=5
+until e/Laser working=true within=5
+until f/Laser working=true within=5
+invoke c/Laser d/Laser
+invoke d/Laser c/Laser
+invoke e/Laser f/Laser
+invoke f/Laser e/Laser
+until e/Laser status=Connected within=120
+expect c/Laser status!=Connected
+expect d/Laser status!=Connected
+# The mod's setting: line of sight not required, the same pair through the asteroid connects.
+set-los false
+build a LargeBlockBatteryBlock@0,0,0 LargeBlockLaserAntenna@0,1,0:Forward,Up at=rock+0,15,1000 station noplate
+build b LargeBlockBatteryBlock@0,0,0 LargeBlockLaserAntenna@0,1,0:Backward,Up at=rock+0,15,-1000 station noplate
+until a/Laser working=true within=5
+until b/Laser working=true within=5
+invoke a/Laser b/Laser
+invoke b/Laser a/Laser
+until a/Laser status=Connected within=120
+expect b/Laser status=Connected
+set-los reset

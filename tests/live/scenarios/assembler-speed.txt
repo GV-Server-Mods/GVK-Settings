@@ -1,0 +1,19 @@
+# E38 (hub #830): the Advanced Assembler works 16 times as fast as a Large Assembler. Built at the centre of
+# Zones 1 to 3 (inside the Zone 2 sphere), because LimitedProdZone_Assembler switches large production off in Zones 0 and 1.
+set world GameMode=Survival AssemblerSpeedMultiplier=1 AssemblerEfficiencyMultiplier=1
+build adv LargePrototechAssembler LargeBlockBatteryBlock at=3569,36772,26952
+build lrg LargeAssembler LargeBlockBatteryBlock at=3569,36872,26952
+expect adv/Assembler asmspeed=16 detail~1600%
+expect lrg/Assembler asmspeed=1
+until adv/Assembler working=true within=5
+until lrg/Assembler working=true within=5
+set adv/Assembler inv:0.Ingot/Iron=1100
+set lrg/Assembler inv:0.Ingot/Iron=1100
+queue adv/Assembler SteelPlate 48
+queue lrg/Assembler SteelPlate 48
+expect adv/Assembler queue.count=1 producing=true within=5
+expect lrg/Assembler queue.count=1 producing=true within=5
+until adv/Assembler inv:1.Component/SteelPlate>=48 within=20
+expect adv/Assembler queue=empty
+# The Large Assembler has had the same time and made about a sixteenth of it (48/16 = 3 plates).
+expect lrg/Assembler inv:1.Component/SteelPlate>=1 inv:1.Component/SteelPlate<=6 queue.count=1

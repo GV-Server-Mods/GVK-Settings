@@ -1,0 +1,51 @@
+# E9 (hub #657): SafezoneH2.cs refills the suit's hydrogen inside an enabled safe zone. Steps (a), (b) and (e) of the
+# runbook; (c) Faction Hangar needs Torch, and (f) save and reload stays in game: in the engine a saved world comes back without its grids. The zone is built after the world loaded and registers itself through its
+# game logic, which is also what a cut and paste or an MES spawn does. "Disabled" is the zone switched off with its
+# Create Safe Zone switch (the block's own OnOff does not touch the zone entity); "ground down" is the block
+# damaged below functional, which removes the zone.
+set world GameMode=Survival
+# The suit refills itself from the hydrogen bottle in the inventory, so empty that first. No zone yet: nothing refills.
+set player bottle:GasContainerObject/HydrogenBottle=0
+set player hydrogen=0.1
+wait 3
+expect player hydrogen<0.5
+# (a) and (b): an enabled zone built after the load; the player outside it, then inside.
+build z LargeBlockBatteryBlock SafeZoneBlock at=3569,36772,26952 station
+move player z+1000,0,0
+wait 1
+until z/SafeZone working=true within=5
+set z/SafeZone SafeZoneCreate=true
+until z/SafeZone safezone=true within=10
+set player hydrogen=0.1
+wait 3
+expect player hydrogen<0.5
+move player z
+wait 1
+set player hydrogen=0.1
+until player hydrogen=1 within=1
+# Back outside: it does not refill from afar.
+move player z+1000,0,0
+wait 1
+set player hydrogen=0.1
+wait 3
+expect player hydrogen<0.5
+# (e) a disabled zone does not refill.
+move player z
+wait 1
+set z/SafeZone SafeZoneCreate=false
+until z/SafeZone safezone=false within=10
+set player hydrogen=0.1
+wait 3
+expect player hydrogen<0.5
+# Switched on again it does.
+set z/SafeZone SafeZoneCreate=true
+until z/SafeZone safezone=true within=10
+set player hydrogen=0.1
+until player hydrogen=1 within=1
+# (e) a zone ground down by damage no longer exists and does not refill.
+damage z/SafeZone 35000
+until z/SafeZone safezone=false within=5
+expect world safezones=0
+set player hydrogen=0.1
+wait 3
+expect player hydrogen<0.5

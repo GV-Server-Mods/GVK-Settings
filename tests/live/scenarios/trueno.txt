@@ -1,0 +1,14 @@
+# G3 (hub #385): the Toyota Trueno prefab spawns clean, all four wheels attach, the beacon reaches 500 m and the car
+# drives. The store purchase and the Essentials cleanup need the game and Torch.
+set world GameMode=Survival
+spawn car "Toyota Trueno" at=ground+0,8,0 ship
+set car owner=player
+until car altitude<3 speed<0.5 within=15
+expect car/MotorSuspension count=4 attached=true within=5
+expect car/Beacon Radius=500 working=true within=5
+expect car/Cockpit exists=true
+# Drive it forward for 6 s on the ground.
+set "car/[AE86-ID] Control Seat" HandBrake=false
+pilot "car/[AE86-ID] Control Seat" move=0,0,-1 for=6s
+expect car speed>3 altitude<3
+pilot exit "car/[AE86-ID] Control Seat"

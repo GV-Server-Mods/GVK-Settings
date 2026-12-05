@@ -1,0 +1,13 @@
+# E2 (hub #644): the build menu's variant groups for the cockpits, the Advanced Hydrogen Engine and the Advanced O2/H2
+# Generator list every variant, each defined and public. The icon with its + in the G menu stays in game.
+expect world def.errors=none
+# Known, posted on hub #644: the load log has one variant group warning, BeaconGroup without a DisplayNameEnum (its DisplayName is a literal, not a text key).
+group-has CockpitGroup LargeBlockCockpitSeat SmallBlockCockpit SmallBlockFlushCockpit DBSmallBlockFighterCockpit FighterCockpitType2 SmallBlockCockpitIndustrial LargeBlockCockpitIndustrial LargeBlockOpenSlopedCockpit LargeBlockClosedSlopedCockpit SmallBlockOpenSlopedCockpit SmallBlockClosedSlopedCockpit SmallBlockCapCockpit
+# The Advanced Hydrogen Engine (the Prototech Reactor) sits in the engine group (BlockVariantGroups.sbc).
+group-has HydrogenEngineGroup LargeHydrogenEngine LargeHydrogenEngineReskin SmallHydrogenEngine SmallHydrogenEngineReskin LargePrototechReactor
+# The Advanced O2/H2 Generator is a member of Keen's Prototech group, so the GVK tab lists it on its own (g-menu.md).
+group-has PrototechGroup LargeBlockPrototechOxygenGenerator LargePrototechReactor LargePrototechAssembler LargePrototechRefinery
+# GVK's own groups.
+group-has GVK_Shared_Cargos LargeBlockSmallContainer_Shared SmallBlockMediumContainer_Shared LargeBlockLargeContainer_Shared LargeBlockLargeIndustrialContainer_Shared
+group-has BeaconGroup LargeBlockBeacon SmallBlockBeacon LargeBlockBeacon_MediumCore LargeBlockBeacon_SupportCore LargeBlockBeacon_HeavyCore LargeBlockBeacon_Fortress LargeBlockBeacon_Pipeline LargeBlockBeacon_ShieldCore LargeBlockBeacon_Scrap SmallBlockBeacon_Scrap
+group-has GVK_AdminBlocks LimitedProdZone GVK_NoLargeGridZone GVK_NoThrusterZone LargeRefinery_NPC_CU GVK_Blocker_200x200 GVK_Blocker_50x50

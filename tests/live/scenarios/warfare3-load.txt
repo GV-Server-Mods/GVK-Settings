@@ -1,0 +1,25 @@
+# H1 (hub #811): the re-synced Game.sbc loads without warnings, and its cook-off values reach the blast.
+# Game.sbc: ExplosionDamagePerLiter 0.65 and ExplosionDamageMax 13000; Explosives components multiply the damage by 4
+# (the game's own value). Damage = litres x 0.65 x 4, capped at 13000. The look of the two blasts stays in game.
+set world GameMode=Survival
+expect world def.errors=none
+expect world def.warnings!~Game.sbc def.warnings!~lueprint
+set world events:explosion=on
+# 500 Explosives (0.5 m3 = 500 L) -> 500 x 0.65 x 4 = 1300
+build c1 LargeBlockLargeContainer at=ground+0,40,0 station noplate
+set c1/CargoContainer inv:0.Component/Explosives=500
+damage c1/CargoContainer 99999999
+until world events:explosion~d=1300 within=5
+# 4000 Explosives (4 m3) -> 10400
+set world events:explosion=clear
+build c2 LargeBlockLargeContainer at=ground+0,80,0 station noplate
+set c2/CargoContainer inv:0.Component/Explosives=4000
+damage c2/CargoContainer 99999999
+until world events:explosion~d=10400 within=5
+# 6000 Explosives (6 m3) -> 15600, capped at ExplosionDamageMax
+set world events:explosion=clear
+build c3 LargeBlockLargeContainer at=ground+0,120,0 station noplate
+set c3/CargoContainer inv:0.Component/Explosives=6000
+damage c3/CargoContainer 99999999
+until world events:explosion~d=13000 within=5
+set world events:explosion=off
