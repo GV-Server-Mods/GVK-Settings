@@ -9,15 +9,20 @@ Review sheet for new full-colour icons of the four regular vanilla atmospheric t
 | A | 225 / 35, the house angle | nozzle, three-quarter view |
 | B | 195 / 25 | nozzle, near head-on |
 | C | 45 / 35 | intake fan side, the side Keen's icons show |
+| K (`_K.png`) | 205 / 20 | nozzle, Keen's exact thruster camera (added after the owner chose B) |
 
 | Block (SubtypeId) | Icon file Keen uses | Renders |
 | --- | --- | --- |
-| `LargeBlockLargeAtmosphericThrust` | `AtmosphericThrusterLargeLarge.dds` | `AtmosphericThrusterLargeLarge_A/B/C.png` |
-| `LargeBlockSmallAtmosphericThrust` | `AtmosphericThrusterSmall.dds` | `AtmosphericThrusterSmall_A/B/C.png` |
-| `SmallBlockLargeAtmosphericThrust` | `SmallAtmosphericThrusterLargeLarge.dds` | `SmallAtmosphericThrusterLargeLarge_A/B/C.png` |
-| `SmallBlockSmallAtmosphericThrust` | `SmallAtmosphericThrusterSmall.dds` | `SmallAtmosphericThrusterSmall_A/B/C.png` |
+| `LargeBlockLargeAtmosphericThrust` | `AtmosphericThrusterLargeLarge.dds` | `AtmosphericThrusterLargeLarge_A/B/C/K.png` |
+| `LargeBlockSmallAtmosphericThrust` | `AtmosphericThrusterSmall.dds` | `AtmosphericThrusterSmall_A/B/C/K.png` |
+| `SmallBlockLargeAtmosphericThrust` | `SmallAtmosphericThrusterLargeLarge.dds` | `SmallAtmosphericThrusterLargeLarge_A/B/C/K.png` |
+| `SmallBlockSmallAtmosphericThrust` | `SmallAtmosphericThrusterSmall.dds` | `SmallAtmosphericThrusterSmall_A/B/C/K.png` |
 
 `keen/` holds Keen's current icons (game build with Warfare III), decoded with texconv. The renders are 128 px PNG, edges premultiplied, the model filling 75% of the frame, grey paint, as the GVK_Weapons icons.
+
+## Does B match Keen's other thrusters?
+
+`thruster-orientation-sheet.png` puts B beside Keen's ion and hydrogen icons. Keen's Icon Studio override file gives every thruster the same camera, 155 around and 20 up, and the ion and hydrogen nozzles face the viewer at the lower left. Rendering Keen's hydrogen thruster at 205/20 here (this tool's angle is 360 minus Keen's) reproduces Keen's icon, so K is Keen's camera. B is 10 degrees nearer the nozzle axis and 5 degrees higher, so its nozzle points more at the viewer and less to the left. The opening is about as wide (0.875 of its height against Keen's 0.85), but the thrusters do not line up as a set; K does.
 
 ## How they were made
 
