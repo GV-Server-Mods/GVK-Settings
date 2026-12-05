@@ -1,5 +1,6 @@
 ---
 title: Zone enforcement scripts
+checked: 2026-12-05
 covers:
   - ModScripts/GVK_NoPVPZone.cs
   - ModScripts/LimitedProdZone_*.cs
