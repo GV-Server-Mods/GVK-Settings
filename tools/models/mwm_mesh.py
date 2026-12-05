@@ -1,4 +1,4 @@
-"""Read the mesh of a Space Engineers .mwm (version 1052002+) into JSON: positions, normals, UVs, mesh parts
+"""Read the mesh of a Space Engineers .mwm (version 1052002+, and 1157002 stubs that point at a geometry file) into JSON: positions, normals, UVs, mesh parts
 (material, technique, textures, indices) and dummies, in the model's own space (+Y up, forward -Z).
 Formats from VRageRender.Import.MyModelImporter, MyMeshPartInfo, MyMaterialDescriptor, VRage.Import.PositionPacker
 and VF_Packer.UnpackNormal.
@@ -64,6 +64,17 @@ def mesh_parts(f, version):
     return parts
 
 
+def read_geometry_asset(f, index):
+    """The stub models of version 1157002 hold only the dummies, sections and bounds; `GeometryDataAsset` names
+    the geometry file (a path such as Models/Cubes/large/X_LOD0), relative to Content, plus .mwm)."""
+    f.seek(index["GeometryDataAsset"]); read_string(f)
+    asset = read_string(f)
+    root = os.path.abspath(f.name)
+    while os.path.basename(root).lower() != "content" and os.path.dirname(root) != root:
+        root = os.path.dirname(root)
+    return os.path.join(root, asset.replace("\\", os.sep) + ".mwm")
+
+
 def main(path, out):
     with open(path, "rb") as f:
         read_string(f)
@@ -75,6 +86,18 @@ def main(path, out):
             tag = read_string(f)
             index[tag] = read_int(f)
         data = {"version": version, "tags": sorted(index)}
+        if "Vertices" not in index and "GeometryDataAsset" in index:
+            geom = read_geometry_asset(f, index)
+            dummies = None
+            if "Dummies" in index:
+                f.seek(index["Dummies"]); read_string(f)
+                dummies = [{"name": n, "matrix": list(m), "data": d} for n, m, d in read_dummies(f)]
+            main(geom, out)
+            if dummies is not None:
+                data = json.load(open(out))
+                data["Dummies"] = dummies
+                json.dump(data, open(out, "w"))
+            return
         for tag, fn in (("Vertices", positions), ("Normals", normals), ("TexCoords0", uvs)):
             f.seek(index[tag]); read_string(f); data[tag] = fn(f)
         f.seek(index["MeshParts"]); read_string(f); data["MeshParts"] = mesh_parts(f, version)

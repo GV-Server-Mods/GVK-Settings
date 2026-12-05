@@ -146,7 +146,12 @@ root.matrix_world = G
 
 def dummy_matrix(m16):
     M = Matrix([m16[0:4], m16[4:8], m16[8:12], m16[12:16]]).transposed()   # XNA row vectors -> column matrix
-    R = C @ M.to_3x3() @ CI
+    M3 = M.to_3x3()
+    for i in range(3):   # the game places a subpart with Matrix.Normalize(dummy.Matrix): the dummy's scale is dropped
+        v = M3.col[i].copy()
+        v.normalize()
+        M3.col[i] = v
+    R = C @ M3 @ CI
     out = R.to_4x4()
     out.translation = C @ M.translation
     return out

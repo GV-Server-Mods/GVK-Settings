@@ -7,7 +7,7 @@ covers:
   - tools/icon_inventory.py
   - tools/models/mwm_upgrade.py
   - tools/models/build_render.py
-checked: 2026-11-23
+checked: 2026-12-05
 ---
 
 # Full-color icons for the remaining GVK and Workshop mods
@@ -76,6 +76,8 @@ Blue-icon counts are from the hub #766 inventory (2026-11-20); step 1 recounts t
 - **Blender renders** (`tools/models/build_render.py`; Icon Studio drew their subparts wrong): Griffin Turret with its elevation at 45 degrees (`TURN`), Longsword Turret, and the fixed Griffin Launcher laid flat and turned a quarter so the missile tips show (owner picked it, 2026-11-23). The torpedo tubes (block goes soon), the PD-COIL family, Hurricane and `GVK_GriffinMissileLauncher` keep their icons.
 - **Griffin missile nose.** Its decal (`Atlas4_VeryDark`) wraps the curved nose and rendered garbled, the curved-face decal fault in se-dev-seut. `tools/models/mwm_hide_faces.py` gave those triangles zero area in `HWK_QuadMissileLauncher_Ammo.mwm` and its LOD1, so the nose shows plain metal (owner accepted it).
 - **Content files.** "Update definition icons on export" was on for the batch, so it overwrote Keen's icons under the game's `Content` (the small Griffin Launcher's `RocketLauncherReload.dds` went missing in game) and wrote into the deployed mod. An MDK rebuild cleaned the mod, Steam's Verify integrity puts Keen's files back, and the setting is off again.
+
+**Vanilla atmospheric thrusters, 2026-12-05 (review sheet, nothing shipped).** The owner: Keen's four regular atmospheric thruster icons "look terrible" and face the wrong way (they show the intake fan, from 155 around). `Docs/design/atmo-thruster-icons/` holds Keen's current icon next to three renders per block, made in Blender with `tools/models/build_render.py`: A at the house angle, B near head-on at the nozzle, C from the intake side. These models are version 01157002 stubs whose geometry sits in a `_LOD0.mwm` (the `GeometryDataAsset` tag), which `mwm_mesh.py` now follows. `build_render.py` now drops a subpart dummy's scale, as the game does (`MyEntitySubpart.GetSubpartFromDummy`), so the propeller keeps its size.
 
 ## Steps
 
