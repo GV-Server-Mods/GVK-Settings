@@ -5,6 +5,8 @@
       <Id Type="MyObjectBuilder_PrefabDefinition" Subtype="Toyota Trueno" />
       <DisplayName>Toyota Trueno</DisplayName>
       <Description>Small Grid Car</Description>
+      <Icon>Textures\GUI\Prefabs\Trueno.dds</Icon>
+      <TooltipImage>Textures\GUI\Prefabs\Trueno.dds</TooltipImage>
       <CubeGrids>
         <CubeGrid>
           <SubtypeName />
