@@ -1,5 +1,6 @@
-# GVK raises the large reactors to 1000 MW (vanilla 300 MW), in Content/Data/Cubeblocks/CubeBlocks_Energy.sbc.
+# Large reactors give 1210 MW in GVK (vanilla 300 MW). GVK_ArmorBalance.cs sets it at load,
+# over the 1000 MW in Content/Data/Cubeblocks/CubeBlocks_Energy.sbc.
 build r LargeBlockLargeGenerator LargeBlockLargeGeneratorWarfare2
-expect r/LargeBlockLargeGenerator res.maxout:Electricity=1000
-expect r/LargeBlockLargeGeneratorWarfare2 res.maxout:Electricity=1000
-expect r power.max=2000
+expect r/LargeBlockLargeGenerator res.maxout:Electricity=1210
+expect r/LargeBlockLargeGeneratorWarfare2 res.maxout:Electricity=1210
+expect r power.max=2420
