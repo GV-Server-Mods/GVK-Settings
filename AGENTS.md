@@ -10,7 +10,7 @@ Baseline, loaded first for any task here (skip it for typos, README, CI or git h
 Triggers, loaded only when your task hits them:
 - When you read or edit the mod C# (`ModScripts/`), load `se-dev-mod`. Add `se-mod-performance` only for code that runs every tick or on many blocks (update loops, damage handlers, grid scans).
 - When you need an engine signature or behavior the skills don't cover, load `se-dev-game-code` to look it up.
-- When you work on models (`.blend`, `.mwm`, `.fbx`, `.hkt`, the model tools in `tools/models/`), block icons (`Content/Textures/GUI/Icons`, `Content/Textures/Icons`, `tools/icon_*.py`), SEUT export or the Blender MCP, load `se-dev-seut`.
+- When you work on models (`.blend`, `.mwm`, `.fbx`, `.hkt`, the model tools in `tools/models/`), block icons (`Content/Textures/GUI/Icons`, `Content/Textures/Icons`, `tools/icon_*.py`) in Icon Studio or Blender, SEUT export or the Blender MCP, load `se-dev-seut`.
 - When you read or edit the Block Restrictions config (`Content/Data/BlockRestrictions_GVK.sbc`), load `se-dev-blockrestrictions`.
 - When a task touches ship cores, grid classes or their limits (hub issues often do), load `se-dev-shipcore`.
 - When you read or edit the Python tools (`tools/`), load `python-guidelines`.
