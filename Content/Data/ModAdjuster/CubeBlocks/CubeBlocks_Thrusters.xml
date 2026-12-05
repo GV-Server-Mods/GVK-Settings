@@ -861,6 +861,7 @@
                 <TypeId>Thrust</TypeId>
                 <SubtypeId>LargeBlockLargeAtmosphericThrust</SubtypeId>
             </Id>
+            <Icon>Textures\GUI\Icons\Vanilla\AtmosphericThrusterLargeLarge.dds</Icon>
             <Components>
                 <Component Subtype="SteelPlate" Count="100" />
 				<Component Subtype="PrototechPropulsionUnit" Count="50">
@@ -886,6 +887,7 @@
                 <TypeId>Thrust</TypeId>
                 <SubtypeId>LargeBlockSmallAtmosphericThrust</SubtypeId>
             </Id>
+            <Icon>Textures\GUI\Icons\Vanilla\AtmosphericThrusterSmall.dds</Icon>
             <Components>
                 <Component Subtype="SteelPlate" Count="15" />
 				<Component Subtype="PrototechPropulsionUnit" Count="5">
@@ -911,6 +913,7 @@
                 <TypeId>Thrust</TypeId>
                 <SubtypeId>SmallBlockLargeAtmosphericThrust</SubtypeId>
             </Id>
+            <Icon>Textures\GUI\Icons\Vanilla\SmallAtmosphericThrusterLargeLarge.dds</Icon>
             <Components>
                 <Component Subtype="SteelPlate" Count="10" />
 				<Component Subtype="PrototechPropulsionUnit" Count="3"/>
@@ -931,6 +934,7 @@
                 <TypeId>Thrust</TypeId>
                 <SubtypeId>SmallBlockSmallAtmosphericThrust</SubtypeId>
             </Id>
+            <Icon>Textures\GUI\Icons\Vanilla\SmallAtmosphericThrusterSmall.dds</Icon>
             <Components>
                 <Component Subtype="SteelPlate" Count="2" />
 				<Component Subtype="PrototechPropulsionUnit" Count="1"/>
