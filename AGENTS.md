@@ -2,12 +2,20 @@
 
 ### Required skills
 
-Load each skill below with the Skill tool before you read or edit the files it covers. This holds for every task, follow-ups included.
+Load skills with the Skill tool before you read or edit what they cover, in every task, follow-ups included.
 
-- `se-dev-kharak`: every file here: GVK server context, zones, factions, naming and the owner's workflow.
-- `se-dev-mod` and `se-mod-performance`: the C# mod scripts (`ModScripts/`, `Data/Scripts/`).
-- `se-dev-blockrestrictions`: the Block Restrictions files.
-- `se-dev-seut`: the Blender models (`.blend`) and their export.
+Baseline, loaded first for any task here (skip it for typos, README, CI or git housekeeping):
+- `se-dev-kharak`: GVK server context, zones, factions, naming and the owner's workflow.
+
+Triggers, loaded only when your task hits them:
+- When you read or edit the mod C# (`ModScripts/`), load `se-dev-mod`. Add `se-mod-performance` only for code that runs every tick or on many blocks (update loops, damage handlers, grid scans).
+- When you need an engine signature or behavior the skills don't cover, load `se-dev-game-code` to look it up.
+- When you work on models (`.blend`, `.mwm`, `.fbx`, `.hkt`, the model tools in `tools/models/`), SEUT export or the Blender MCP, load `se-dev-seut`.
+- When you read or edit the Block Restrictions config (`Content/Data/BlockRestrictions_GVK.sbc`), load `se-dev-blockrestrictions`.
+- When a task touches ship cores, grid classes or their limits (hub issues often do), load `se-dev-shipcore`.
+- When you read or edit the Python tools (`tools/`), load `python-guidelines`.
+- When you write player-facing text (Steam guide, Workshop description, in-game text, player-facing hub issue text, release notes), load `elements-of-style`.
+- When you edit AGENTS.md or CLAUDE.md, load `writing-for-agents`.
 
 ### Issue tracker
 
