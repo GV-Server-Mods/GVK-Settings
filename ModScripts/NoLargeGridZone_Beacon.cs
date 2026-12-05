@@ -12,7 +12,6 @@ using Sandbox.Game.Components;
 using Sandbox.Common.ObjectBuilders;
 using VRage.ObjectBuilders;
 using System.IO;
-using System.Runtime.Remoting.Messaging;
 using Sandbox.Game.Entities;
 using Sandbox.Game;
 using VRage.Utils;
