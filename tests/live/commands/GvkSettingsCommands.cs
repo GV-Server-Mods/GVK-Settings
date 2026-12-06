@@ -82,7 +82,15 @@ namespace SETestKit
 				return words[0] + " lists all " + (words.Count - 1) + " (" + group.Blocks.Length + " blocks in the group)";
 			});
 
-			On("cost", "cost <subtype>", "a cube block definition's components", words => Components(Block(words[0])));
+			On("mod-file","mod-file <path in the mod>...", "fails unless every file exists in the mod", words =>
+			{
+				var missing = words.Where(w => !MyAPIGateway.Utilities.FileExistsInModLocation(w, ModContext.ModItem)).ToList();
+				if (missing.Count > 0)
+					throw new Exception("not in the mod: " + string.Join(", ", missing));
+				return words.Count + " files exist";
+			});
+
+			On("cost", "cost <subtype>","a cube block definition's components", words => Components(Block(words[0])));
 
 			On("same-cost", "same-cost <a> <b>", "fails unless both definitions have the same components", words =>
 			{

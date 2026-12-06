@@ -1,0 +1,14 @@
+# E41 (hub #766): the four vanilla atmospheric thrusters show GVK's full-colour icons. The small-grid .sbc names Keen's
+# Cubes\ icon; ModAdjusterV2 (3017795356) applies CubeBlocks_Thrusters.xml over it, so the engine must read GVK's
+# Icons\Vanilla file, and the file must be in the mod.
+expect world def.errors=none
+expect def:Thrust/LargeBlockLargeAtmosphericThrust Icon~Icons\Vanilla\AtmosphericThrusterLargeLarge.dds
+expect def:Thrust/LargeBlockSmallAtmosphericThrust Icon~Icons\Vanilla\AtmosphericThrusterSmall.dds
+expect def:Thrust/SmallBlockLargeAtmosphericThrust Icon~Icons\Vanilla\SmallAtmosphericThrusterLargeLarge.dds
+expect def:Thrust/SmallBlockSmallAtmosphericThrust Icon~Icons\Vanilla\SmallAtmosphericThrusterSmall.dds
+# Not Keen's icon, which is what the definition says without the ModAdjuster line.
+expect def:Thrust/LargeBlockLargeAtmosphericThrust Icon!~Icons\Cubes\
+expect def:Thrust/LargeBlockSmallAtmosphericThrust Icon!~Icons\Cubes\
+expect def:Thrust/SmallBlockLargeAtmosphericThrust Icon!~Icons\Cubes\
+expect def:Thrust/SmallBlockSmallAtmosphericThrust Icon!~Icons\Cubes\
+mod-file Textures/GUI/Icons/Vanilla/AtmosphericThrusterLargeLarge.dds Textures/GUI/Icons/Vanilla/AtmosphericThrusterSmall.dds Textures/GUI/Icons/Vanilla/SmallAtmosphericThrusterLargeLarge.dds Textures/GUI/Icons/Vanilla/SmallAtmosphericThrusterSmall.dds
