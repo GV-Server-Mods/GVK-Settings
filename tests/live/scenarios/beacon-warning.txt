@@ -1,0 +1,51 @@
+# Hub #774 part 5: GVK_BeaconWarning.cs warns when the player takes a cockpit whose own grid has no beacon the cleanup
+# keeps, has only Scrap beacons, or has a default or KLASSPOD name. A named grid with a listed beacon gets no warning.
+# The notifications last 10 s, so each case waits them out before the next one.
+set world GameMode=Survival
+expect world def.errors=none
+
+# No beacon, named grid: the header and the no-beacon line.
+build nb LargeBlockBatteryBlock@0,0,0 LargeBlockCockpit@1,0,0:Forward,Up at=space ship noplate
+until nb/Battery working=true within=5
+until world notes=none within=15
+pilot nb/Cockpit move=0,0,-1 for=0.5s
+until world notes~"WARNING, Please fix the following:" within=3
+expect world notes~"Grid does not have a beacon. Build one to avoid cleanup deletion."
+expect world notes!~"Scrap beacon"
+expect world notes!~"KLASSPOD"
+pilot exit nb/Cockpit
+until world notes=none within=15
+
+# Scrap beacon only: its own line instead of the no-beacon line.
+build sc LargeBlockBatteryBlock@0,0,0 LargeBlockCockpit@1,0,0:Forward,Up LargeBlockBeacon_Scrap@2,0,0 at=space ship noplate
+until sc/Battery working=true within=5
+pilot sc/Cockpit move=0,0,-1 for=0.5s
+until world notes~"WARNING, Please fix the following:" within=3
+expect world notes~"Your Scrap beacon is removed at the next cleanup. Build a beacon to keep this grid."
+expect world notes!~"Grid does not have a beacon"
+pilot exit sc/Cockpit
+until world notes=none within=15
+
+# A listed beacon but a default name, and then a KLASSPOD name: the name line only.
+build dn LargeBlockBatteryBlock@0,0,0 LargeBlockCockpit@1,0,0:Forward,Up LargeBlockBeacon@2,0,0 at=space ship noplate
+until dn/Battery working=true within=5
+set dn name="Large Grid 1234"
+pilot dn/Cockpit move=0,0,-1 for=0.5s
+until world notes~"WARNING, Please fix the following:" within=3
+expect world notes~"Name your grid in the Control Panel Info Tab. It cannot have"
+expect world notes~"in the name."
+expect world notes!~"beacon"
+pilot exit dn/Cockpit
+until world notes=none within=15
+set dn name="KLASSPOD Alpha"
+pilot dn/Cockpit move=0,0,-1 for=0.5s
+until world notes~"Name your grid" within=3
+pilot exit dn/Cockpit
+until world notes=none within=15
+
+# A named grid with a listed beacon: nothing at all.
+set dn name="Sand Skiff"
+pilot dn/Cockpit move=0,0,-1 for=0.5s
+wait 2
+expect world notes=none
+pilot exit dn/Cockpit
