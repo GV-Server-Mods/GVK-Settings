@@ -1,18 +1,31 @@
 # Hub #774 part 5: GVK_BeaconWarning.cs warns when the player takes a cockpit whose own grid has no beacon the cleanup
 # keeps, has only Scrap beacons, or has a default or KLASSPOD name. A named grid with a listed beacon gets no warning.
-# The notifications last 10 s, so each case waits them out before the next one.
-set world GameMode=Survival
+# The notifications last 10 s, so each case waits them out before the next one. Runbook J10.
 expect world def.errors=none
 
 # No beacon, named grid: the header and the no-beacon line.
-build nb LargeBlockBatteryBlock@0,0,0 LargeBlockCockpit@1,0,0:Forward,Up at=space ship noplate
+build nb LargeBlockBatteryBlock@0,0,0 LargeBlockCockpit@1,0,0:Forward,Up at=here+0,3,8 station noplate share=All
 until nb/Battery working=true within=5
+client until nb/Battery exists=true within=15
 until world notes=none within=15
 pilot nb/Cockpit move=0,0,-1 for=0.5s
 until world notes~"WARNING, Please fix the following:" within=3
 expect world notes~"Grid does not have a beacon. Build one to avoid cleanup deletion."
 expect world notes!~"Scrap beacon"
 expect world notes!~"KLASSPOD"
+# J10 (a): the player sees it, a second player does not, and each line goes after 10 s, not before.
+client expect world notes!~"WARNING"
+wait 7
+expect world notes~"WARNING, Please fix the following:"
+expect world notes~"Grid does not have a beacon"
+until world notes=none within=6
+expect world notes!~"WARNING"
+# J10 (f): staying seated shows nothing again; leaving and sitting down again shows one set.
+wait 3
+expect world notes=none
+pilot exit nb/Cockpit
+pilot nb/Cockpit move=0,0,-1 for=0.5s
+until world notes~"WARNING, Please fix the following:" within=3
 pilot exit nb/Cockpit
 until world notes=none within=15
 
@@ -49,3 +62,19 @@ pilot dn/Cockpit move=0,0,-1 for=0.5s
 wait 2
 expect world notes=none
 pilot exit dn/Cockpit
+
+# J10 (e): a beacon on a docked grid does not count; only the cockpit's own grid is read.
+build sa LargeBlockBatteryBlock@0,1,0 LargeBlockCockpit@1,1,0:Forward,Up Connector@0,0,0:Forward,Up at=space station noplate
+build sb LargeBlockBatteryBlock@0,1,0 LargeBlockBeacon@1,1,0 Connector@0,0,0:Backward,Up at=sa+0,0,-2.6 ship noplate
+until sa/Connector working=true within=5
+until sb/Connector working=true within=5
+until sa/Connector status=Connectable within=5
+press sa/Connector Lock
+until sa/Connector status=Connected within=5
+expect sa subgrids=2
+until world notes=none within=15
+pilot sa/Cockpit move=0,0,-1 for=0.5s
+until world notes~"WARNING, Please fix the following:" within=3
+expect world notes~"Grid does not have a beacon. Build one to avoid cleanup deletion."
+pilot exit sa/Cockpit
+until world notes=none within=15

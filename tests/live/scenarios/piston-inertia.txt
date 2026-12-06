@@ -1,11 +1,46 @@
 # Hub #774 part 4: GVK_PistonInertia.cs keeps Share Inertia Tensor on for every piston: on at once when a piston is
-# built, and back on within the 10 s sweep when a player switches it off.
-set world GameMode=Survival
+# built, and back on within the 10 s sweep when a player switches it off. Runbook J9.
 set world EnableShareInertiaTensor=true
 expect world def.errors=none
-build p LargeBlockBatteryBlock@0,0,0 LargePistonBase@1,0,0 at=space station noplate
+build p LargeBlockBatteryBlock@0,0,0 LargePistonBase@1,0,0 at=here+0,3,8 station noplate share=All
 until p/Piston exists=true within=5
 until p/Piston ShareInertiaTensor=true within=3
 set p/Piston ShareInertiaTensor=false
 expect p/Piston ShareInertiaTensor=false
+until p/Piston ShareInertiaTensor=true within=12
+
+# J9 (b): a joined player switches it off in their own terminal; the server's sweep switches it back on, and the player
+# sees it on again.
+client until p/Piston exists=true within=15
+client set p/Piston ShareInertiaTensor=false
+expect p/Piston ShareInertiaTensor=false within=3
+until p/Piston ShareInertiaTensor=true within=12
+client expect p/Piston ShareInertiaTensor=true within=3
+
+# J9 (e): a stator is not a piston. Its Share Inertia Tensor stays as the player set it, well past the sweep.
+build r LargeBlockBatteryBlock@0,0,0 LargeStator@1,0,0 at=space station noplate
+until r/MotorStator exists=true within=5
+set r/MotorStator ShareInertiaTensor=false
+wait 25
+expect r/MotorStator ShareInertiaTensor=false
+
+# J9 (c): a grid that arrives as a whole, as a paste does: the blueprint holds two pistons saved with it off.
+spawn pasted tests/live/blueprints/depatch-paste.sbc at=space station
+until pasted exists=true within=5
+until pasted/@3,0,0 ShareInertiaTensor=true within=3
+expect pasted/@4,0,0 ShareInertiaTensor=true
+set pasted/@3,0,0 ShareInertiaTensor=false
+set pasted/@4,0,0 ShareInertiaTensor=false
+until pasted/@3,0,0 ShareInertiaTensor=true within=12
+expect pasted/@4,0,0 ShareInertiaTensor=true
+
+# J9 (d): a saved world. A piston saved with it off is on again right after the reload; the stator keeps its setting.
+set p/Piston ShareInertiaTensor=false
+set pasted name=pasted
+save
+reload
+expect p/Piston ShareInertiaTensor=true within=3
+expect pasted/@3,0,0 ShareInertiaTensor=true
+expect r/MotorStator ShareInertiaTensor=false
+set p/Piston ShareInertiaTensor=false
 until p/Piston ShareInertiaTensor=true within=12

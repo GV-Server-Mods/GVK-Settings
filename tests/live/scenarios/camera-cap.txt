@@ -1,5 +1,5 @@
 # Hub #774 part 2: GVK_CameraRaycastCap.cs caps every camera definition at 15 km. Vanilla cameras are unlimited (-1),
-# so the command fails without the script. A camera built in the world reads the same limit.
+# so the command fails without the script. Runbook J7. A camera built in the world reads the same limit.
 expect world def.errors=none
 cameras-capped
 build c LargeBlockBatteryBlock@0,0,0 LargeCameraBlock@1,0,0 at=here+0,3,8 station noplate share=All
@@ -11,3 +11,21 @@ expect s/SmallCameraBlock raycastlimit=15000
 # Definitions are per machine: a joined player's own copy of the script caps theirs too.
 client until c/LargeCameraBlock exists=true within=10
 client expect c/LargeCameraBlock raycastlimit=15000
+
+# J7: a programmable block asks the camera what it can scan. The limit reads 15000, 20 km is refused although the camera
+# has charged past 20 km (the control: AvailableScanRange), and 14 km is allowed.
+set world EnableIngameScripts=true
+build cp LargeBlockBatteryBlock@0,0,0 LargeCameraBlock@1,0,0 LargeProgrammableBlock@2,0,0 at=space station noplate
+until cp/Programmable working=true within=5
+set cp/Programmable pb.code="public Program(){ Runtime.UpdateFrequency = UpdateFrequency.Update100; } public void Main(string arg){ var l = new List<IMyCameraBlock>(); GridTerminalSystem.GetBlocksOfType(l); var c = l[0]; c.EnableRaycast = true; Echo(c.RaycastDistanceLimit.ToString() + c.CanScan(20000).ToString() + c.CanScan(14000).ToString() + (c.AvailableScanRange > 20000).ToString()); }"
+expect cp/Programmable pb.errors=false
+invoke cp/Programmable go
+until cp/Programmable detail~"15000FalseTrueTrue" within=60
+set world EnableIngameScripts=false
+
+# J7: a saved world. The definitions are capped again after the reload, and the camera reads the cap.
+save
+reload
+cameras-capped
+expect c/LargeCameraBlock raycastlimit=15000
+expect s/SmallCameraBlock raycastlimit=15000
