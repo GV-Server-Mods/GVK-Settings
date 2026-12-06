@@ -2,9 +2,12 @@
 # so the command fails without the script. A camera built in the world reads the same limit.
 expect world def.errors=none
 cameras-capped
-build c LargeBlockBatteryBlock@0,0,0 LargeCameraBlock@1,0,0 at=space station noplate
+build c LargeBlockBatteryBlock@0,0,0 LargeCameraBlock@1,0,0 at=here+0,3,8 station noplate share=All
 until c/LargeCameraBlock exists=true within=5
 expect c/LargeCameraBlock raycastlimit=15000
 build s SmallCameraBlock@0,0,0 at=space station noplate
 until s/SmallCameraBlock exists=true within=5
 expect s/SmallCameraBlock raycastlimit=15000
+# Definitions are per machine: a joined player's own copy of the script caps theirs too.
+client until c/LargeCameraBlock exists=true within=10
+client expect c/LargeCameraBlock raycastlimit=15000
