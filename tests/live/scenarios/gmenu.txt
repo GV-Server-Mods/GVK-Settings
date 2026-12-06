@@ -1,0 +1,30 @@
+# E2 (hub #644, #846): the G menu shows the cockpits, the Advanced Hydrogen Engine and the Advanced O2/H2 Generator as one
+# group icon each, with the +. Pictures only (needs the game): the owner reads each search for one icon with the + per group.
+expect world def.errors=none
+set world GameMode=Creative
+wait 1
+key g
+wait 2
+click 1000 162
+type cockpit
+wait 2
+shot gmenu-cockpit 480,130,830,380
+click 530 240
+wait 1
+shot gmenu-cockpit-picker 1308,195,390,90
+click 1277 162
+click 1000 162
+type advanced
+wait 2
+shot gmenu-advanced 480,130,830,380
+click 1277 162
+click 1000 162
+type hydrogen
+wait 2
+shot gmenu-hydrogen 480,130,830,380
+click 1277 162
+click 1000 162
+type oxygen
+wait 2
+shot gmenu-oxygen 480,130,830,380
+key escape
