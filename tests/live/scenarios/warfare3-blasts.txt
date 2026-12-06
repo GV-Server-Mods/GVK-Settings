@@ -1,0 +1,30 @@
+# H1 (hub #811): the two cargo blasts compared. A Small Cargo Container (large grid) sits in a ring of six light armor
+# blocks, centres 2.5 m away; the blast reaches a block whose centre is inside its radius. Destroyed with `damage`.
+# The blast is the cook-off in Game.sbc: damage = litres x 0.65 x the item's multiplier (1.211: Missile200mm 0.4,
+# Explosives 4), capped at 13000; radius = 0.3 + (effective litres / 421875) x 19.7.
+# - 200 Missile200mm (12000 L): damage 3120, radius 0.52 m: the ring is out of reach, so a full ammo container hurts
+#   only itself. Control run on 46ffdfd (e576023^, the commit before #811, exported with git archive, same engine and
+#   scenario): damage 480, radius 0.52, ring whole. So the ring matches the control, and the blast is 6.5 times the
+#   old value's; Keen's 1.211 ammo multipliers are 0.2 to 0.28 of Season 10's (rocket 2 to 0.4), so against Season 10
+#   it is 1.3 to 1.8 times as hard.
+# - 15000 Explosives (a full container): damage 13000 (the cap), radius 3.1 m: the ring is hit, to 54% integrity
+#   (control: damage 2000, ring at 78%).
+set world GameMode=Survival events:explosion=on
+build ammo LargeBlockSmallContainer@0,0,0 LargeBlockArmorBlock@-1,0,0 LargeBlockArmorBlock@1,0,0 LargeBlockArmorBlock@0,1,0 LargeBlockArmorBlock@0,-1,0 LargeBlockArmorBlock@0,0,1 LargeBlockArmorBlock@0,0,-1 at=ground+0,40,0 station noplate
+expect ammo/LargeBlockArmorBlock integrity=100
+set ammo/CargoContainer inv:0.AmmoMagazine/Missile200mm=200
+damage ammo/CargoContainer 99999999
+until world events:explosion~d=3120 within=5
+wait 1
+expect */LargeBlockArmorBlock integrity=100
+set world events:explosion=clear
+remove */LargeBlockArmorBlock
+build boom LargeBlockSmallContainer@0,0,0 LargeBlockArmorBlock@-1,0,0 LargeBlockArmorBlock@1,0,0 LargeBlockArmorBlock@0,1,0 LargeBlockArmorBlock@0,-1,0 LargeBlockArmorBlock@0,0,1 LargeBlockArmorBlock@0,0,-1 at=ground+0,140,0 station noplate
+expect boom/LargeBlockArmorBlock integrity=100
+set boom/CargoContainer inv:0.Component/Explosives=15000
+damage boom/CargoContainer 99999999
+until world events:explosion~d=13000 within=5
+wait 1
+# The Explosives ring lost about half its integrity, the ammo ring none.
+expect */LargeBlockArmorBlock integrity<80
+set world events:explosion=off
