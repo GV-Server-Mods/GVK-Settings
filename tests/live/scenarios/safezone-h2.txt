@@ -1,5 +1,5 @@
 # E9 (hub #657): SafezoneH2.cs refills the suit's hydrogen inside an enabled safe zone. Steps (a), (b) and (e) of the
-# runbook; (c) Faction Hangar needs Torch, and (f) save and reload stays in game: in the engine a saved world comes back without its grids. The zone is built after the world loaded and registers itself through its
+# runbook; (c) Faction Hangar needs Torch, and (f) save and reload stays in game for now: the engine keeps grids across the scenario commands `save; reload` (`setk sim reload` always loads a fresh world, so it drops them). The zone is built after the world loaded and registers itself through its
 # game logic, which is also what a cut and paste or an MES spawn does. "Disabled" is the zone switched off with its
 # Create Safe Zone switch (the block's own OnOff does not touch the zone entity); "ground down" is the block
 # damaged below functional, which removes the zone.
