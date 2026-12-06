@@ -1,0 +1,18 @@
+# Hub #774 part 3: GVK_TimerMinDelay.cs puts a trigger delay below 1 s back to 1 s. The terminal slider refuses a value
+# below 1 s by itself; a programmable block does not, so the script's job is shown by the programmable block.
+# The timer is built after the world started, which also covers pastes, splits and merges (blocks added later).
+set world GameMode=Survival
+set world EnableIngameScripts=true
+expect world def.errors=none
+build t LargeBlockBatteryBlock@0,0,0 TimerBlockLarge@1,0,0 LargeProgrammableBlock@2,0,0 at=space station noplate
+until t/Timer working=true within=5
+until t/Programmable working=true within=5
+set t/Programmable pb.code="public void Main(string arg){ var l = new List<IMyTimerBlock>(); GridTerminalSystem.GetBlocksOfType(l); l[0].TriggerDelay = float.Parse(arg); }"
+expect t/Programmable pb.errors=false
+invoke t/Programmable 5
+expect t/Timer TriggerDelay=5 within=2
+invoke t/Programmable 0.4
+expect t/Timer TriggerDelay=1 within=2
+invoke t/Programmable 0
+expect t/Timer TriggerDelay=1 within=2
+set world EnableIngameScripts=false
