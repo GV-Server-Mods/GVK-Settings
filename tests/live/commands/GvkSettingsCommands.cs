@@ -82,7 +82,25 @@ namespace SETestKit
 				return words[0] + " lists all " + (words.Count - 1) + " (" + group.Blocks.Length + " blocks in the group)";
 			});
 
-			On("cost", "cost <subtype>", "a cube block definition's components", words => Components(Block(words[0])));
+			On("group-lists", "group-lists <group> <subtype>...", "fails unless the group lists every subtype, public or not (Block Restrictions hides the admin blocks from players)", words =>
+			{
+				var group = Group(words[0]);
+				var listed = new HashSet<string>(group.Blocks.Select(b => b.Id.SubtypeName));
+				var missing = words.Skip(1).Where(s => !listed.Contains(s)).ToList();
+				if (missing.Count > 0)
+					throw new Exception(words[0] + " lacks: " + string.Join(", ", missing));
+				return words[0] + " lists all " + (words.Count - 1) + " (" + group.Blocks.Length + " blocks in the group)";
+			});
+
+			On("mod-file","mod-file <path in the mod>...", "fails unless every file exists in the mod", words =>
+			{
+				var missing = words.Where(w => !MyAPIGateway.Utilities.FileExistsInModLocation(w, ModContext.ModItem)).ToList();
+				if (missing.Count > 0)
+					throw new Exception("not in the mod: " + string.Join(", ", missing));
+				return words.Count + " files exist";
+			});
+
+			On("cost", "cost <subtype>","a cube block definition's components", words => Components(Block(words[0])));
 
 			On("same-cost", "same-cost <a> <b>", "fails unless both definitions have the same components", words =>
 			{

@@ -1,7 +1,7 @@
 # E17 (hub #646, decision 2026-11-21): scrap refines to 75% of what the part costs to assemble.
 # The CU Refinery at the centre of Zones 1 to 3, where large production is allowed. The server's assembler efficiency is 3.
 set world GameMode=Survival AssemblerEfficiencyMultiplier=3
-build ref LargeRefinery_NPC_CU LargeBlockBatteryBlock at=3569,36772,26952
+build ref LargeRefinery_NPC_CU LargeBlockBatteryBlock at=3569,36772,26952 owner=pirate
 until ref/Refinery working=true within=5
 expect ref/Refinery inv:1.Ingot/GVK_CUs=0 inv:1.Ingot/Nickel=0
 # One Cooling Unit scrap
@@ -9,7 +9,7 @@ set ref/Refinery inv:0.Ore/PrototechCoolingUnitScrap=1
 until ref/Refinery inv:0.Ore/PrototechCoolingUnitScrap=0 within=15
 expect ref/Refinery inv:1.Ingot/GVK_CUs=0.85 inv:1.Ingot/Nickel=9.175 inv:1.Ingot/Cobalt=4.6 inv:1.Ingot/Gold=0.7 within=5
 # One Frame scrap, on a second refinery so the totals stay apart
-build ref2 LargeRefinery_NPC_CU LargeBlockBatteryBlock at=3569,36872,26952
+build ref2 LargeRefinery_NPC_CU LargeBlockBatteryBlock at=3569,36872,26952 owner=pirate
 until ref2/Refinery working=true within=5
 set ref2/Refinery inv:0.Ore/PrototechFrameScrap=1
 until ref2/Refinery inv:0.Ore/PrototechFrameScrap=0 within=15
