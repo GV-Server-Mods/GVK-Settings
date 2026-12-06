@@ -1,14 +1,15 @@
 # E3 (hub #639): the closed sloped, flush and fighter small cockpits and the large closed sloped cockpit cost the same
-# as the base vanilla cockpits; the open sloped ones cost less. ModAdjusterV2 (3017795356) does not compile in the
-# engine (its Logs.cs uses "global::"), so its CubeBlocks_Control.xml is read from the mod as text and compared with the
-# game's own definitions. What the engine cannot show: ModAdjuster actually applying the file, and the open sloped
-# cockpits having no conveyor port (setk could not connect any cockpit to a conveyor, in any orientation).
+# as the base vanilla cockpits; the open sloped ones cost less. The costs are what the engine holds after ModAdjusterV2
+# (3017795356) applied CubeBlocks_Control.xml, not the file's text. What stays in game: the open sloped cockpits'
+# missing conveyor port (hub #846, live).
 set world GameMode=Survival
 expect world def.errors=none
-xml-same-cost Data/ModAdjuster/CubeBlocks/CubeBlocks_Control.xml SmallBlockClosedSlopedCockpit SmallBlockCockpit
-xml-same-cost Data/ModAdjuster/CubeBlocks/CubeBlocks_Control.xml SmallBlockFlushCockpit SmallBlockCockpit
-xml-same-cost Data/ModAdjuster/CubeBlocks/CubeBlocks_Control.xml DBSmallBlockFighterCockpit SmallBlockCockpit
-xml-same-cost Data/ModAdjuster/CubeBlocks/CubeBlocks_Control.xml FighterCockpitType2 SmallBlockCockpit
-xml-same-cost Data/ModAdjuster/CubeBlocks/CubeBlocks_Control.xml LargeBlockClosedSlopedCockpit LargeBlockCockpitSeat
-xml-cheaper Data/ModAdjuster/CubeBlocks/CubeBlocks_Control.xml SmallBlockOpenSlopedCockpit SmallBlockCockpit
-xml-cheaper Data/ModAdjuster/CubeBlocks/CubeBlocks_Control.xml LargeBlockOpenSlopedCockpit LargeBlockCockpitSeat
+# ModAdjuster ran: vanilla's closed sloped cockpit costs 15/30/2/6/20/15/30, this one the small cockpit's 5/10/1/5/15/5/30.
+expect def:Cockpit/SmallBlockClosedSlopedCockpit "Components=SteelPlatex5, Constructionx10, Motorx1, Displayx5, Computerx15, SteelPlatex5, BulletproofGlassx30"
+same-cost SmallBlockClosedSlopedCockpit SmallBlockCockpit
+same-cost SmallBlockFlushCockpit SmallBlockCockpit
+same-cost DBSmallBlockFighterCockpit SmallBlockCockpit
+same-cost FighterCockpitType2 SmallBlockCockpit
+same-cost LargeBlockClosedSlopedCockpit LargeBlockCockpitSeat
+cheaper SmallBlockOpenSlopedCockpit SmallBlockCockpit
+cheaper LargeBlockOpenSlopedCockpit LargeBlockCockpitSeat
