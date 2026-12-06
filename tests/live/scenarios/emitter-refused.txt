@@ -1,0 +1,19 @@
+# H1 (hub #811): Block Restrictions (2053202808) refuses the Prototech Microwave Emitter to players and allows it to NPCs
+# (BlockRestrictions_GVK.sbc, decision 2026-11-16). The engine's player is an ordinary player, not an admin, so Block
+# Restrictions treats a grid owned by them like any player's: it removes the emitter within a second or two. A grid
+# the Block Restrictions rule has to refuse is built by setk with owner=player, which is the same grid a player's own
+# welding would make. What stays in game: the G menu hiding the emitter, and the HUD message the player gets.
+set world GameMode=Survival
+# NPCs may build both sizes: a pirate-owned emitter stays.
+build npcl LargeBlockPrototechMicroEmitter at=ground+0,40,0 station noplate owner=pirate
+build npcs SmallBlockPrototechMicroEmitter at=ground+0,60,0 station noplate owner=pirate
+# A player's emitter, large and small, is removed within 5 s.
+build pll LargeBlockPrototechMicroEmitter at=ground+0,140,0 station noplate owner=player
+build pls SmallBlockPrototechMicroEmitter at=ground+0,160,0 station noplate owner=player
+expect pll exists=true
+expect pls exists=true
+until pll exists=false within=5
+until pls exists=false within=5
+# The NPC ones are still there after the same wait.
+expect npcl exists=true
+expect npcs exists=true
