@@ -1,0 +1,66 @@
+# Hub #774 part 3: GVK_TimerMinDelay.cs puts a trigger delay below 1 s back to 1 s. The terminal slider refuses a value
+# below 1 s by itself; a programmable block does not, so the script's job is shown by the programmable block.
+# The timer is built after the world started, which also covers blocks added later (runbook J8 (a)).
+set world EnableIngameScripts=true
+expect world def.errors=none
+build t LargeBlockBatteryBlock@0,0,0 TimerBlockLarge@1,0,0 LargeProgrammableBlock@2,0,0 at=here+0,3,8 station noplate share=All
+until t/Timer working=true within=5
+until t/Programmable working=true within=5
+set t/Programmable pb.code="public void Main(string arg){ var l = new List<IMyTimerBlock>(); GridTerminalSystem.GetBlocksOfType(l); foreach (var t in l) t.TriggerDelay = float.Parse(arg); }"
+expect t/Programmable pb.errors=false
+invoke t/Programmable 5
+expect t/Timer TriggerDelay=5 within=2
+invoke t/Programmable 0.4
+expect t/Timer TriggerDelay=1 within=2
+invoke t/Programmable 0
+expect t/Timer TriggerDelay=1 within=2
+# A joined player sees the server's 1 s, not the 0 the programmable block set.
+client until t/Timer exists=true within=15
+client expect t/Timer TriggerDelay=1 within=3
+
+# J8 (c): a split and a merge. The timer is cut off its grid and joined back, then a second grid with a timer is merged
+# in by a merge block; the programmable block still pulls every timer up to 1 s.
+build g LargeBlockBatteryBlock@0,0,0 LargeProgrammableBlock@1,0,0 TimerBlockLarge@2,0,0 LargeBlockArmorBlock@3,0,0 at=space station noplate
+until g/Programmable working=true within=5
+set g/Programmable pb.code="public void Main(string arg){ var l = new List<IMyTimerBlock>(); GridTerminalSystem.GetBlocksOfType(l); foreach (var t in l) t.TriggerDelay = float.Parse(arg); }"
+gridop g split piece g/@2,0,0
+expect piece exists=true blocks=1
+expect g blocks=3
+gridop g merge piece 2,0,0
+expect g blocks=4
+expect piece exists=false within=2
+invoke g/Programmable 0.3
+expect g/Timer TriggerDelay=1 within=2
+build a LargeBlockArmorBlock@-1,0,0 LargeBlockBatteryBlock@0,1,0 LargeProgrammableBlock@0,2,0 LargeShipMergeBlock@0,0,0:Forward,Up at=space station noplate
+build b LargeBlockBatteryBlock@0,1,0 TimerBlockLarge@0,2,0 LargeShipMergeBlock@0,0,0:Backward,Up at=a+2.6,0,0 ship noplate
+until a/MergeBlock working=true within=5
+until b/MergeBlock working=true within=5
+until a/Programmable working=true within=5
+set a/Programmable pb.code="public void Main(string arg){ var l = new List<IMyTimerBlock>(); GridTerminalSystem.GetBlocksOfType(l); foreach (var t in l) t.TriggerDelay = float.Parse(arg); }"
+until a blocks=7 within=10
+expect b exists=false within=2
+invoke a/Programmable 0.2
+expect a/Timer TriggerDelay=1 within=2
+
+# J8 (b): a grid that arrives as a whole, as a paste does (a blueprint with a timer, a programmable block and two pistons).
+spawn pasted tests/live/blueprints/depatch-paste.sbc at=space station
+until pasted exists=true within=5
+until pasted/Programmable working=true within=5
+set pasted/Programmable pb.code="public void Main(string arg){ var l = new List<IMyTimerBlock>(); GridTerminalSystem.GetBlocksOfType(l); foreach (var t in l) t.TriggerDelay = float.Parse(arg); }"
+expect pasted/Timer TriggerDelay=1 within=2
+invoke pasted/Programmable 0.4
+expect pasted/Timer TriggerDelay=1 within=2
+
+# J8 (d): a saved world. The timers come back hooked after the reload.
+invoke t/Programmable 5
+expect t/Timer TriggerDelay=5 within=2
+set pasted name=pasted
+save
+reload
+expect t/Timer TriggerDelay=5
+expect pasted/Timer exists=true
+invoke t/Programmable 0.4
+expect t/Timer TriggerDelay=1 within=2
+invoke pasted/Programmable 0.4
+expect pasted/Timer TriggerDelay=1 within=2
+set world EnableIngameScripts=false

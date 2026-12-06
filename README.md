@@ -67,6 +67,10 @@ Server plugin commands (`/alliance`, `/pipeline`, `/hangar`, `/core check`, `/bo
 | `NoMinPrice.cs` | Lets custom player store listings go down to a price of 1 | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
 | `FixUnknownSignal.cs` | Server only: reassigns an unknown signal that picked a real player's ID | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
 | `GVK_PredictionSwitcher.cs` | Client only: the integrated Multiplayer Prediction Switcher | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
+| `GVK_CameraRaycastCap.cs` | Caps every camera's raycast range at 15 km, on the server and on clients | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
+| `GVK_TimerMinDelay.cs` | Server only: a timer's trigger delay never stays below 1 second | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
+| `GVK_PistonInertia.cs` | Server only: keeps Share Inertia Tensor on for every piston, with a 10-second sweep | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
+| `GVK_BeaconWarning.cs` | Client only: warns when you take a cockpit whose grid has no cleanup-safe beacon or a default name | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
 | `GVK_NoPVPZone.cs` | Damage rules by zone: no PvP in the starter zones, fall and self damage everywhere | [Zone enforcement scripts](Docs/design/zone-enforcement.md) |
 | `LimitedProdZone_*.cs` | Switch off heavy production, ship drills and military weapons near the Crossroads, by zone | [Zone enforcement scripts](Docs/design/zone-enforcement.md) |
 | `NoLargeGridZone_*.cs` | Switch off large grid power near small-grid-only KOTH sites | [Zone enforcement scripts](Docs/design/zone-enforcement.md) |
@@ -91,6 +95,7 @@ This repo enforces the zone, KOTH, safezone and underground rules. The rest are 
 | KOTH sites (no large grids, no thrusters, no player safezones in range) | `NoLargeGridZone_*.cs`, `NoThrusterZone_*.cs`, `KOTHNoSafezone_*.cs` |
 | Bases hidden under the terrain | `UndergroundMonitor.cs` |
 | Grids owned by nobody (no cores, no safe zones, no power) | `BlockRestrictions_GVK.sbc` and `GVK_UnownedPowerOff.cs` |
+| Camera range (15 km cap), timer delay (1 s minimum), piston Share Inertia Tensor (always on), cockpit beacon and name warning | `GVK_CameraRaycastCap.cs`, `GVK_TimerMinDelay.cs`, `GVK_PistonInertia.cs`, `GVK_BeaconWarning.cs` (these replace the DePatch plugin, #774) |
 | Banned and capped blocks | `Content/Data/BlockRestrictions_GVK.sbc` (read by the Block Restrictions mod) |
 | Grid size, speed, MP and UP budgets | The Ship Core Framework pack, [GVK-ShipCoreFramework](https://github.com/GV-Server-Mods/GVK-ShipCoreFramework) |
 | Safezone sieges and the enemy check | [GVK-SiegeableSafeZones-NPC](https://github.com/GV-Server-Mods/GVK-SiegeableSafeZones-NPC) |
@@ -127,7 +132,7 @@ Open issues in the hub tracker, [GV-Server-Mods/GVK-Settings](https://github.com
 | `Content/` | Block, blueprint, faction, economy and audio definitions, and ModAdjuster files |
 | `ModScripts/` | The server and client scripts above |
 | `Docs/design/` | How the scripts are built ([index](Docs/design/README.md)) |
-| `tools/` | `Update-Readme.ps1`: rebuilds the generated README tables and checks the docs against the code. `icon_tilt.py`: gives flat blocks and items a steeper camera in Keen's Icon Studio, as Keen's own icons have. `models/`: rebuilds the restyled item models (the R.U. barrel, the C.U. pack, the Alkaline Cell) and renders their icons; its README has the steps |
+| `tools/` | `Update-Readme.ps1`: rebuilds the generated README tables and checks the docs against the code. `check_beacon_list.py`: fails when `GVK_BeaconWarning.cs` lists different beacon subtypes than the server's cleanup. `icon_tilt.py`: gives flat blocks and items a steeper camera in Keen's Icon Studio, as Keen's own icons have. `models/`: rebuilds the restyled item models (the R.U. barrel, the C.U. pack, the Alkaline Cell) and renders their icons; its README has the steps |
 | `Docs/agents/` | Hub issue tracker rules, triage labels, domain context |
 | `Archive/` | Retired scripts, kept for reference |
 | `.out-of-scope/` | Ideas that were decided against, with the reason |

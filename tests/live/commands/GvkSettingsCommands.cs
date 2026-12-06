@@ -24,6 +24,8 @@ namespace SETestKit
 		{
 			Adds<IMyTerminalBlock>("asmspeed", "an assembler's AssemblySpeed from its definition",
 				block => ((MyAssemblerDefinition)Def(block)).AssemblySpeed);
+			Adds<IMyTerminalBlock>("raycastlimit", "a camera block's own RaycastDistanceLimit, as a script reads it",
+				block => ((Sandbox.ModAPI.Ingame.IMyCameraBlock)block).RaycastDistanceLimit);
 			Adds<IMyTerminalBlock>("comps", "a block definition's components as Item xCount, in build order",
 				block => Components(Def(block)));
 
@@ -36,6 +38,18 @@ namespace SETestKit
 				if (bad.Count > 0)
 					throw new Exception("laser antennas that require line of sight: " + string.Join(", ", bad));
 				return all.Count + " laser antenna definitions, none require line of sight";
+			});
+
+			On("cameras-capped", "cameras-capped", "fails if a camera definition is still unlimited or reaches past 15 km (hub #774)", words =>
+			{
+				var all = MyDefinitionManager.Static.GetAllDefinitions().OfType<MyCameraBlockDefinition>().ToList();
+				if (all.Count == 0)
+					throw new Exception("no camera definitions loaded");
+				var bad = all.Where(d => d.RaycastDistanceLimit < 0 || d.RaycastDistanceLimit > 15000)
+					.Select(d => d.Id.SubtypeName + " " + d.RaycastDistanceLimit).ToList();
+				if (bad.Count > 0)
+					throw new Exception("cameras not capped at 15 km: " + string.Join(", ", bad));
+				return all.Count + " camera definitions, all capped at 15 km or less";
 			});
 
 			On("set-los", "set-los <true|false|reset>", "sets RequireLineOfSight on every laser antenna definition (reset: back to what the mod set); blocks built later read it", words =>
