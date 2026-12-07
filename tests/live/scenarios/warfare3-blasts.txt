@@ -1,20 +1,36 @@
-# H1 (hub #811): the two cargo blasts compared. A Small Cargo Container (large grid) sits in a ring of six light armor
-# blocks, centres 2.5 m away; the blast reaches a block whose centre is inside its radius. Destroyed with `damage`.
+# H1 (hub #811, #843): the cargo blasts compared, with the weapons pack (GVK_Weapons, 2652772270) loaded. A Small Cargo
+# Container (large grid) sits in a ring of six light armor blocks, centres 2.5 m away; the blast reaches a block whose
+# centre is inside its radius. Destroyed with `damage`.
 # The blast is the cook-off in Game.sbc: damage = litres x 0.65 x the item's multiplier (1.211: Missile200mm 0.4,
-# Explosives 4), capped at 13000; radius = 0.3 + (effective litres / 421875) x 19.7.
-# - 200 Missile200mm (12000 L): damage 3120, radius 0.52 m: the ring is out of reach, so a full ammo container hurts
-#   only itself. Control run on 46ffdfd (e576023^, the commit before #811, exported with git archive, same engine and
-#   scenario): damage 480, radius 0.52, ring whole. So the ring matches the control, and the blast is 6.5 times the
-#   old value's; Keen's 1.211 ammo multipliers are 0.2 to 0.28 of Season 10's (rocket 2 to 0.4), so against Season 10
-#   it is 1.3 to 1.8 times as hard.
+# Explosives 4), capped at 13000; radius = 0.3 + (effective litres / 421875) x 19.7. The multiplier comes from the
+# magazine's ammo definition; the pack's Blank-based magazines have their own (GVK_Weapons Ammos_Blank.sbc, hub #843).
+# The pack makes the rockets bigger than vanilla (Missile200mm 110 L, Griffin 90 L), so 200 no longer fit: setk fails an
+# overfilled `set inv:`. A container holds 15625 L.
+# - 140 Missile200mm (15400 L): damage 4004, radius 1.02 m: the ring is out of reach, so a full ammo container hurts
+#   only itself. (Season 10 control, 46ffdfd with 200 vanilla rockets: damage 480, ring whole; Keen's 1.211 ammo
+#   multipliers are 0.2 to 0.28 of Season 10's, rocket 2 to 0.4.)
+# - 140 Griffin HE (Missiles_Missile, 12600 L, Blank_Griffin 0.4): damage 3276, radius 0.89 m, ring whole. Before the
+#   Blank_* split the Griffin took Blank's default multiplier of 1: 8190 and a 1.8 m radius. The Griffin's own 0.4 is
+#   what keeps a rocket rack from out-blasting the 15000-Explosives container.
 # - 15000 Explosives (a full container): damage 13000 (the cap), radius 3.1 m: the ring is hit, to 54% integrity
 #   (control: damage 2000, ring at 78%).
 set world GameMode=Survival events:explosion=on
 build ammo LargeBlockSmallContainer@0,0,0 LargeBlockArmorBlock@-1,0,0 LargeBlockArmorBlock@1,0,0 LargeBlockArmorBlock@0,1,0 LargeBlockArmorBlock@0,-1,0 LargeBlockArmorBlock@0,0,1 LargeBlockArmorBlock@0,0,-1 at=ground+0,40,0 station noplate
 expect ammo/LargeBlockArmorBlock integrity=100
-set ammo/CargoContainer inv:0.AmmoMagazine/Missile200mm=200
+set ammo/CargoContainer inv:0.AmmoMagazine/Missile200mm=140
+expect ammo/CargoContainer inv:0.AmmoMagazine/Missile200mm=140
 damage ammo/CargoContainer 99999999
-until world events:explosion~d=3120 within=5
+until world events:explosion~d=4004 within=5
+wait 1
+expect */LargeBlockArmorBlock integrity=100
+set world events:explosion=clear
+remove */LargeBlockArmorBlock
+build griffin LargeBlockSmallContainer@0,0,0 LargeBlockArmorBlock@-1,0,0 LargeBlockArmorBlock@1,0,0 LargeBlockArmorBlock@0,1,0 LargeBlockArmorBlock@0,-1,0 LargeBlockArmorBlock@0,0,1 LargeBlockArmorBlock@0,0,-1 at=ground+0,90,0 station noplate
+expect griffin/LargeBlockArmorBlock integrity=100
+set griffin/CargoContainer inv:0.AmmoMagazine/Missiles_Missile=140
+expect griffin/CargoContainer inv:0.AmmoMagazine/Missiles_Missile=140
+damage griffin/CargoContainer 99999999
+until world events:explosion~d=3276 within=5
 wait 1
 expect */LargeBlockArmorBlock integrity=100
 set world events:explosion=clear
@@ -22,9 +38,10 @@ remove */LargeBlockArmorBlock
 build boom LargeBlockSmallContainer@0,0,0 LargeBlockArmorBlock@-1,0,0 LargeBlockArmorBlock@1,0,0 LargeBlockArmorBlock@0,1,0 LargeBlockArmorBlock@0,-1,0 LargeBlockArmorBlock@0,0,1 LargeBlockArmorBlock@0,0,-1 at=ground+0,140,0 station noplate
 expect boom/LargeBlockArmorBlock integrity=100
 set boom/CargoContainer inv:0.Component/Explosives=15000
+expect boom/CargoContainer inv:0.Component/Explosives=15000
 damage boom/CargoContainer 99999999
 until world events:explosion~d=13000 within=5
 wait 1
-# The Explosives ring lost about half its integrity, the ammo ring none.
+# The Explosives ring lost about half its integrity, the ammo and Griffin rings none.
 expect */LargeBlockArmorBlock integrity<80
 set world events:explosion=off
