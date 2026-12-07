@@ -12,3 +12,8 @@ set "car/[AE86-ID] Control Seat" HandBrake=false
 pilot "car/[AE86-ID] Control Seat" move=0,0,-1 for=6s
 expect car speed>3 altitude<3
 pilot exit "car/[AE86-ID] Control Seat"
+# Remove the car before the kit clears up. Left to the clear, the engine throws in MyExhaustBlock.UpdateAfterSimulation
+# (MyParticleEffect.GetName, null data) while the car's exhaust effect is torn down, with or without the weapons pack.
+# The scenario's own checks pass either way; the crash fails the clear-up step.
+remove car
+wait 2
