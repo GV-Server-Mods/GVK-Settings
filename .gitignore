@@ -3,8 +3,8 @@ bin/
 obj/
 *.user
 *.suo
+# MDK2 (mdk.ini is project config and is tracked; mdk.local.ini is per-machine)
 .mdk/
-mdk.ini
 mdk.local.ini
 *.bak
 *.orig
