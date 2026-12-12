@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+	<CubeBlocks>
+		<!-- Kharak Arsenal (public weapons mod, hub #864): its blocks use vanilla parts and plain names. This puts Kharak's
+		     Prototech parts, weld time, names and G-menu back. Components replace the whole list: keep it in step with
+		     Kharak Arsenal's block. No blueprint class entries here: they wipe the whole assembler tab. -->
+		<Definition xsi:type="MyObjectBuilder_LargeTurretBaseDefinition">
+			<Id>
+				<TypeId>LargeMissileTurret</TypeId>
+				<SubtypeId>SentinelTurret</SubtypeId>
+			</Id>
+			<DisplayName>*Gatling* Sentinel Turret</DisplayName>
+			<Description>Close-in weapon system for defense against small vehicles, ships, personnel, and anti-ship missiles. Extended range and Rate of fire over the basic variant.
+				[Uses 25mm KE]
+			</Description>
+			<Components>
+				<Component Subtype="SteelPlate" Count="78"/>
+				<Component Subtype="PrototechMachinery" Count="3"/>
+				<Component Subtype="Construction" Count="470"/>
+				<Component Subtype="SmallTube" Count="93"/>
+				<Component Subtype="Motor" Count="130"/>
+				<Component Subtype="Computer" Count="160"/>
+				<Component Subtype="MetalGrid" Count="240"/>
+				<Component Subtype="SteelPlate" Count="240"/>
+			</Components>
+			<CriticalComponent Subtype="Computer" Index="0"/>
+			<BuildTimeSeconds>81</BuildTimeSeconds>
+			<!-- Kharak lists its weapons through GVK_Weapons' variant groups (Gatlings), not the vanilla tabs -->
+			<GuiVisible>false</GuiVisible>
+		</Definition>
+	</CubeBlocks>
+</Definitions>
