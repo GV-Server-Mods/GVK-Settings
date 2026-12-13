@@ -8225,7 +8225,7 @@ GPS:Coalition Base:61776.43:28033.08:38602.75:#FF75C9F1:</Data>
                       <NumberInGrid>31</NumberInGrid>
                     </MyObjectBuilder_CubeBlock>
                     <MyObjectBuilder_CubeBlock xsi:type="MyObjectBuilder_LargeMissileTurret">
-                      <SubtypeName>SentinelTurret</SubtypeName>
+                      <SubtypeName>KharakArsenal_SentinelTurret</SubtypeName>
                       <EntityId>127092882562077250</EntityId>
                       <Name>127092882562077250</Name>
                       <Min x="-2" y="4" z="-2" />
@@ -10437,7 +10437,7 @@ GPS:Coalition Base:61776.43:28033.08:38602.75:#FF75C9F1:</Data>
               <NumberInGrid>31</NumberInGrid>
             </MyObjectBuilder_CubeBlock>
             <MyObjectBuilder_CubeBlock xsi:type="MyObjectBuilder_LargeMissileTurret">
-              <SubtypeName>SentinelTurret</SubtypeName>
+              <SubtypeName>KharakArsenal_SentinelTurret</SubtypeName>
               <EntityId>128359617892090962</EntityId>
               <Min x="-2" y="4" z="-2" />
               <BlockOrientation Forward="Backward" Up="Up" />
