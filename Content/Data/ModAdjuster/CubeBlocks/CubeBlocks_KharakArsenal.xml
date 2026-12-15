@@ -7,7 +7,7 @@
 		<Definition xsi:type="MyObjectBuilder_LargeTurretBaseDefinition">
 			<Id>
 				<TypeId>LargeMissileTurret</TypeId>
-				<SubtypeId>SentinelTurret</SubtypeId>
+				<SubtypeId>KharakArsenal_SentinelTurret</SubtypeId>
 			</Id>
 			<DisplayName>*Gatling* Sentinel Turret</DisplayName>
 			<Description>Close-in weapon system for defense against small vehicles, ships, personnel, and anti-ship missiles. Extended range and Rate of fire over the basic variant.
