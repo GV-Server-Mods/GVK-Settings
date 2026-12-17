@@ -7,12 +7,14 @@ covers:
   - tools/icon_inventory.py
   - tools/models/mwm_upgrade.py
   - tools/models/build_render.py
-checked: 2026-12-05
+checked: 2026-12-16
 ---
 
 # Full-color icons for the remaining GVK and Workshop mods
 
 Status: **in progress** (owner, 2026-11-23: "Go"). Tracked on hub #766. Method decided 2026-11-18: Keen's Icon Studio, with Blender only for the icons it gets wrong (gvk-wiki `wiki/decisions/2026-11-18-icons-from-icon-studio.md`). Owner, 2026-11-23: "I want to use the icon studio as much as I can", and all three groups below.
+
+Rechecked against the repo 2026-12-16: `ModAdjusterFiles.txt` and `CubeBlocks_Thrusters.xml` match this doc. The Kharak Arsenal patch file was added to `ModAdjusterFiles.txt` on 2026-12-13 and dropped again on 2026-12-15 (hub #871), so the list is as it was on 2026-12-05. `CubeBlocks_ExtraReinforcedConveyors.xml` has no `<Icon>` lines, and the four Vanilla atmospheric icons under `Content/Textures/GUI/Icons/Vanilla/` exist and are referenced.
 
 Already done: GVK_Weapons (5d2e2ad), GVK_Suspension (SEUT renders, Icon Studio can't put a wheel on a suspension), and GVK_Settings' core beacons, scrap beacons, hydrogen tank and runway (00c7987).
 
@@ -41,7 +43,7 @@ Blue-icon counts are from the hub #766 inventory (2026-11-20); step 1 recounts t
 | | AQD Upgradeable Gyroscopes (2621169600) | 1 | same |
 | | HydrogenThing (2493525535) | 1 (item) | same, item override |
 | | Modular Encounters Systems | 1 | same |
-| Vanilla redo | Keen's base ion and atmospheric thrusters, large and small, both grids (8 blocks) | 6 files: `thrust`, `thrust_large`, `AtmosphericThrusterLargeLarge`, `AtmosphericThrusterSmall`, `SmallAtmosphericThrusterLargeLarge`, `SmallAtmosphericThrusterSmall`. Full color already (blue score about -1), but poor renders (owner, 2026-11-23: "redo some of the vanilla ones that look like hot garbage, mainly the vanilla base ion engines and atmospheric engines") | Icons in GVK_Settings `Content/Textures/GUI/Icons/Vanilla/`, `<Icon>` lines on those 8 subtypes in the existing ModAdjuster `CubeBlocks_Thrusters.xml`. A game update that redraws them won't show until those lines go |
+| Vanilla redo | Keen's base ion and atmospheric thrusters, large and small, both grids (8 blocks) | 6 files: `thrust`, `thrust_large`, `AtmosphericThrusterLargeLarge`, `AtmosphericThrusterSmall`, `SmallAtmosphericThrusterLargeLarge`, `SmallAtmosphericThrusterSmall`. Full color already (blue score about -1), but poor renders (owner, 2026-11-23: "redo some of the vanilla ones that look like hot garbage, mainly the vanilla base ion engines and atmospheric engines") | Icons in GVK_Settings `Content/Textures/GUI/Icons/Vanilla/`, `<Icon>` lines on those subtypes in the existing ModAdjuster `CubeBlocks_Thrusters.xml`. Only the four atmospheric thrusters have shipped (2026-12-05, see below); the ion files are still Keen's. A game update that redraws them won't show until those lines go |
 
 **Recount, 2026-11-23** (`tools/icon_inventory.py`, blue icon files per mod; several blocks can share one file): GVK_HoverEngines 8 (33 definitions; every icon has "1x1/3x3 HOVER ARMORED" text baked in), GVK_ResourceNodes 3, GVK_PipelinesNoPhysics 1, GV_DrillBlocker 1, GVK_ToolCore_Tools 1, GV_MnM 1, GVK_Settings 2, MA Buster 6, AQD Conveyor Expansion 5, SC Blockers 1 (shared by its 8 shapes), Water Tank 1, Build Info 1, King of the Hill 2 (the S11 and NPC Dev worlds load 2863919629), Cowboy Hats 3, AQD Gyroscopes 2, HydrogenThing 1, MES 1. **P.O.M XL: 0**, its icons are already full color, so it drops out. Extra Reinforced Conveyors' own icons: 0 blue, confirmed.
 
