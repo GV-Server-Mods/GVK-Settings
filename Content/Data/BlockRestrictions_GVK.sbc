@@ -2003,7 +2003,7 @@
 					[AllowedForUnownedStaticOnly]false[/AllowedForUnownedStaticOnly]
 				[/DefaultSetting]
 				[DefaultSetting]
-					[Type]MyObjectBuilder_LargeMissileTurret/ARYXHurricaneCannon_NPC[/Type]
+					[Type]MyObjectBuilder_LargeMissileTurret/KharakArsenal_ThorTurret_NPC[/Type]
 					[PlayerMaxCount]0[/PlayerMaxCount]
 					[GridMaxCount]0[/GridMaxCount]
 					[FactionMaxCount]0[/FactionMaxCount]
