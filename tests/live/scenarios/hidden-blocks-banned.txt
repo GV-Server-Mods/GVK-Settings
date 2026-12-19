@@ -1,0 +1,44 @@
+# Hub #775 (9d10340, 50d6f84): all 40 hidden MES NPC and vanilla tool blocks are banned for players and allowed for
+# NPCs in BlockRestrictions_GVK.sbc, and the 5 dead entries removed in 50d6f84 stay absent.
+expect world def.errors=none
+br-absent MyObjectBuilder_Refinery/LargeBlockBeacon_NPCNoConceal MyObjectBuilder_ConveyorSorter/MXA_ArcherPods_NPC MyObjectBuilder_Beacon/SmallBlockBeacon_MediumCore MyObjectBuilder_LargeMissileTurret/ARYXVulcanTurret_NPC MyObjectBuilder_ConveyorSorter/HWK_FixedMissileLauncher_NPC
+br-rule MyObjectBuilder_BatteryBlock/MES-NPC-Battery-SmallGrid-Small AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_ButtonPanel/MES-Blocks-ResearchTerminal AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_ButtonPanel/MES-Blocks-SuitUpgradeStation AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Drill/LargeBlockDrill AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Drill/LargeBlockDrillReskin AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Drill/LargeBlockPrototechDrill AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Drill/SmallBlockDrill AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Drill/SmallBlockDrillReskin AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_InteriorTurret/NpcLargeInteriorTurret AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Projector/MES-Blocks-ShipyardTerminal AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_RadioAntenna/MES-Suppressor-Drill-Small AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_RadioAntenna/MES-Suppressor-Energy-Large AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_RadioAntenna/MES-Suppressor-Energy-Small AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_RadioAntenna/MES-Suppressor-Jetpack-Small AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_RadioAntenna/MES-Suppressor-JumpDrive-Small AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_RadioAntenna/MES-Suppressor-Nanobots-Small AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_RadioAntenna/MES-Suppressor-Player-Large AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_RadioAntenna/MES-Suppressor-Player-Small AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_RemoteControl/RivalAIRemoteControlLarge AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_RemoteControl/RivalAIRemoteControlSmall AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_ShipGrinder/LargeShipGrinder AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_ShipGrinder/LargeShipGrinderReskin AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_ShipGrinder/SmallShipGrinder AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_ShipGrinder/SmallShipGrinderReskin AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_ShipWelder/LargeShipWelder AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_ShipWelder/LargeShipWelderReskin AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Thrust/MES-NPC-Thrust-AtmoFlat-LargeGrid-Large AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Thrust/MES-NPC-Thrust-AtmoFlat-LargeGrid-Small AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Thrust/MES-NPC-Thrust-AtmoFlat-SmallGrid-Large AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Thrust/MES-NPC-Thrust-AtmoFlat-SmallGrid-Small AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Thrust/MES-NPC-Thrust-AtmoFlatDShape-LargeGrid-Large AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Thrust/MES-NPC-Thrust-AtmoFlatDShape-LargeGrid-Small AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Thrust/MES-NPC-Thrust-AtmoFlatDShape-SmallGrid-Large AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Thrust/MES-NPC-Thrust-AtmoFlatDShape-SmallGrid-Small AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Thrust/MES-NPC-Thrust-HydroSciFi-LargeGrid-Large AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Thrust/MES-NPC-Thrust-HydroSciFi-LargeGrid-Small AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Thrust/MES-NPC-Thrust-HydroSciFi-SmallGrid-Large AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_Thrust/MES-NPC-Thrust-HydroSciFi-SmallGrid-Small AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_TurretControlBlock/MES-NpcLargeTurretControlBlock AllowedForPlayer=false AllowedForNPC=true
+br-rule MyObjectBuilder_TurretControlBlock/MES-NpcSmallTurretControlBlock AllowedForPlayer=false AllowedForNPC=true

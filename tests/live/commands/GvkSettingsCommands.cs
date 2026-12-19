@@ -167,6 +167,15 @@ namespace SETestKit
 				return words[0] + " ok";
 			});
 
+			On("br-absent", "br-absent <Type/Subtype>...", "fails if BlockRestrictions_GVK.sbc still has a DefaultSetting for any listed Type/Subtype", words =>
+			{
+				var rules = ReadBlockRestrictions();
+				var present = words.Where(w => rules.ContainsKey(w)).ToList();
+				if (present.Count > 0)
+					throw new Exception("BlockRestrictions_GVK.sbc still defines: " + string.Join(", ", present));
+				return words.Count + " types absent";
+			});
+
 			On("def-desc", "def-desc <subtype> <text>...", "fails unless the block definition's DescriptionText contains every text snippet", words =>
 			{
 				var def = Block(words[0]);
