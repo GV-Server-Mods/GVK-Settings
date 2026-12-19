@@ -1,0 +1,16 @@
+# Hub #780 (a849887, 19dde08): the 8 large-grid vanilla atmospheric thrusters (plus the 2 Warfare 3 round flat ones)
+# grind their PrototechPropulsionUnit Igniters into Ore/PrototechPropulsionUnitScrap after ModAdjusterV2 runs, while
+# MES NPC atmospheric thrusters have no ModAdjuster tech/scrap override.
+expect world def.errors=none
+deconstruct-id LargeBlockLargeFlatAtmosphericThrust PrototechPropulsionUnit Ore/PrototechPropulsionUnitScrap
+deconstruct-id LargeBlockLargeFlatAtmosphericThrustDShape PrototechPropulsionUnit Ore/PrototechPropulsionUnitScrap
+deconstruct-id LargeBlockSmallFlatAtmosphericThrust PrototechPropulsionUnit Ore/PrototechPropulsionUnitScrap
+deconstruct-id LargeBlockSmallFlatAtmosphericThrustDShape PrototechPropulsionUnit Ore/PrototechPropulsionUnitScrap
+deconstruct-id LargeBlockLargeAtmosphericThrust PrototechPropulsionUnit Ore/PrototechPropulsionUnitScrap
+deconstruct-id LargeBlockSmallAtmosphericThrust PrototechPropulsionUnit Ore/PrototechPropulsionUnitScrap
+deconstruct-id LargeBlockLargeAtmosphericThrustSciFi PrototechPropulsionUnit Ore/PrototechPropulsionUnitScrap
+deconstruct-id LargeBlockSmallAtmosphericThrustSciFi PrototechPropulsionUnit Ore/PrototechPropulsionUnitScrap
+deconstruct-id LargeBlockLargeFlatAtmosphericThrustRound PrototechPropulsionUnit Ore/PrototechPropulsionUnitScrap
+deconstruct-id LargeBlockSmallFlatAtmosphericThrustRound PrototechPropulsionUnit Ore/PrototechPropulsionUnitScrap
+mod-file-lacks Data/ModAdjuster/CubeBlocks/CubeBlocks_MESNpcThrusters.xml MES-NPC-Thrust-Atmo PrototechPropulsionUnit
+mod-file-lacks Data/ModAdjuster/CubeBlocks/CubeBlocks_Thrusters.xml MES-NPC-Thrust-Atmo

@@ -104,6 +104,30 @@ namespace SETestKit
 				return words.Count + " files exist";
 			});
 
+			On("mod-file-lacks", "mod-file-lacks <path in the mod> <text>...", "fails if the file contains any listed substring", words =>
+			{
+				string text;
+				using (var reader = MyAPIGateway.Utilities.ReadFileInModLocation(words[0], ModContext.ModItem))
+					text = reader.ReadToEnd();
+				var found = words.Skip(1).Where(s => text.IndexOf(s, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+				if (found.Count > 0)
+					throw new Exception(words[0] + " still mentions: " + string.Join(", ", found));
+				return words[0] + " lacks all " + (words.Count - 1);
+			});
+
+			On("deconstruct-id", "deconstruct-id <blockSubtype> <componentSubtype> <Type/Subtype>", "fails unless the block's component deconstructs into Type/Subtype", words =>
+			{
+				var def = Block(words[0]);
+				var comp = def.Components.FirstOrDefault(c => c.Definition != null && c.Definition.Id.SubtypeName == words[1]);
+				if (comp == null)
+					throw new Exception(words[0] + " has no component " + words[1]);
+				string got = comp.DeconstructItem == null ? "<null>" :
+					comp.DeconstructItem.Id.TypeId.ToString().Replace("MyObjectBuilder_", "") + "/" + comp.DeconstructItem.Id.SubtypeName;
+				if (!string.Equals(got, words[2], StringComparison.Ordinal))
+					throw new Exception(words[0] + " " + words[1] + " deconstructs to " + got + " (want " + words[2] + ")");
+				return words[0] + " " + words[1] + " -> " + got;
+			});
+
 			On("cost", "cost <subtype>","a cube block definition's components", words => Components(Block(words[0])));
 
 			On("same-cost", "same-cost <a> <b>", "fails unless both definitions have the same components", words =>
