@@ -5,7 +5,7 @@ covers:
   - Content/Data/BlockVariantGroups.sbc
   - Content/Data/BlockRestrictions_GVK.sbc
   - ModScripts/GVK_ArmorBalance.cs
-checked: 2026-12-17
+checked: 2026-12-18
 ---
 
 # GVK admin blockers (replacing SC Blockers)
@@ -80,7 +80,7 @@ A new `Content/Data/Cubeblocks/GVK_Blockers.sbc` in GVK_Settings, with SC's six 
 
 They are unbreakable again, as SC meant: 0 % damage taken, no deformation. `GVK_ArmorBalance.cs` skips the six subtypes, so none of its balance changes apply to them.
 
-`BlockRestrictions_GVK.sbc` gives the new IDs the same rules SC's had: NPC static grids only, not for players or unowned grids. The unowned-grid rules added on 2026-11-28 (hub #829) and the Kharak Arsenal Sentinel row renamed on 2026-12-14 (hub #869) and the NPC Avenger row renamed on 2026-12-16 from `GVK_AvengerGatlingTurret_NPC` to `KharakArsenal_AvengerTurret_NPC` (hub #868, PR #874) leave these rows as they were. The world configs have no entries for the new IDs yet, so these defaults apply on the next load. SC's seven `BatteryBlock` entries (the six slabs and the Sphere) are still in the file until SC is removed, as is the disabled `BlockerCubeGroup` override in `BlockVariantGroups.sbc`. GVK Admin Blocks lists the six new blocks in place of SC's.
+`BlockRestrictions_GVK.sbc` gives the new IDs the same rules SC's had: NPC static grids only, not for players or unowned grids. The unowned-grid rules added on 2026-11-28 (hub #829), the Kharak Arsenal Sentinel row renamed on 2026-12-14 (hub #869), the NPC Avenger row renamed on 2026-12-16 from `GVK_AvengerGatlingTurret_NPC` to `KharakArsenal_AvengerTurret_NPC` (hub #868, PR #874) and the NPC Hurricane row renamed on 2026-12-17 from `ARYXHurricaneCannon_NPC` to `KharakArsenal_ThorTurret_NPC` (hub #876, PR #878) leave these rows as they were. The world configs have no entries for the new IDs yet, so these defaults apply on the next load. SC's seven `BatteryBlock` entries (the six slabs and the Sphere) are still in the file until SC is removed, as is the disabled `BlockerCubeGroup` override in `BlockVariantGroups.sbc`. GVK Admin Blocks lists the six new blocks in place of SC's.
 
 ### Switching over
 
