@@ -14,7 +14,7 @@
 			<Icon>Textures\GUI\Icons\Cubes\GVK_Blocker_50x50.dds</Icon>
 			<Icon>Textures\Icons\GV_Icon_Overlay.dds</Icon>
 			<CubeSize>Large</CubeSize>
-			<BlockTopology>Cube</BlockTopology>
+			<BlockTopology>TriangleMesh</BlockTopology>
 			<Size x="20" y="20" z="4"/>
 			<ModelOffset x="0" y="0" z="0"/>
 			<Model>Models\Cubes\Large\Blockers\GVK_Blocker_50x50.mwm</Model>
@@ -49,7 +49,7 @@
 			<Icon>Textures\GUI\Icons\Cubes\GVK_Blocker_100x50.dds</Icon>
 			<Icon>Textures\Icons\GV_Icon_Overlay.dds</Icon>
 			<CubeSize>Large</CubeSize>
-			<BlockTopology>Cube</BlockTopology>
+			<BlockTopology>TriangleMesh</BlockTopology>
 			<Size x="40" y="20" z="4"/>
 			<ModelOffset x="0" y="0" z="0"/>
 			<Model>Models\Cubes\Large\Blockers\GVK_Blocker_100x50.mwm</Model>
@@ -84,7 +84,7 @@
 			<Icon>Textures\GUI\Icons\Cubes\GVK_Blocker_100x100.dds</Icon>
 			<Icon>Textures\Icons\GV_Icon_Overlay.dds</Icon>
 			<CubeSize>Large</CubeSize>
-			<BlockTopology>Cube</BlockTopology>
+			<BlockTopology>TriangleMesh</BlockTopology>
 			<Size x="40" y="40" z="4"/>
 			<ModelOffset x="0" y="0" z="0"/>
 			<Model>Models\Cubes\Large\Blockers\GVK_Blocker_100x100.mwm</Model>
@@ -119,7 +119,7 @@
 			<Icon>Textures\GUI\Icons\Cubes\GVK_Blocker_200x50.dds</Icon>
 			<Icon>Textures\Icons\GV_Icon_Overlay.dds</Icon>
 			<CubeSize>Large</CubeSize>
-			<BlockTopology>Cube</BlockTopology>
+			<BlockTopology>TriangleMesh</BlockTopology>
 			<Size x="80" y="20" z="4"/>
 			<ModelOffset x="0" y="0" z="0"/>
 			<Model>Models\Cubes\Large\Blockers\GVK_Blocker_200x50.mwm</Model>
@@ -154,7 +154,7 @@
 			<Icon>Textures\GUI\Icons\Cubes\GVK_Blocker_200x100.dds</Icon>
 			<Icon>Textures\Icons\GV_Icon_Overlay.dds</Icon>
 			<CubeSize>Large</CubeSize>
-			<BlockTopology>Cube</BlockTopology>
+			<BlockTopology>TriangleMesh</BlockTopology>
 			<Size x="80" y="40" z="4"/>
 			<ModelOffset x="0" y="0" z="0"/>
 			<Model>Models\Cubes\Large\Blockers\GVK_Blocker_200x100.mwm</Model>
@@ -189,7 +189,7 @@
 			<Icon>Textures\GUI\Icons\Cubes\GVK_Blocker_200x200.dds</Icon>
 			<Icon>Textures\Icons\GV_Icon_Overlay.dds</Icon>
 			<CubeSize>Large</CubeSize>
-			<BlockTopology>Cube</BlockTopology>
+			<BlockTopology>TriangleMesh</BlockTopology>
 			<Size x="80" y="80" z="4"/>
 			<ModelOffset x="0" y="0" z="0"/>
 			<Model>Models\Cubes\Large\Blockers\GVK_Blocker_200x200.mwm</Model>
