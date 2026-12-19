@@ -2,6 +2,7 @@
 title: Audio engineering notes
 covers:
   - Content/Data/GVK_Audio.sbc
+checked: 2026-12-19
 ---
 
 # Audio engineering notes
