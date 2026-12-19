@@ -5,7 +5,7 @@ covers:
   - Content/Data/BlockVariantGroups.sbc
   - Content/Data/BlockRestrictions_GVK.sbc
   - ModScripts/GVK_ArmorBalance.cs
-checked: 2026-12-18
+checked: 2026-12-19
 ---
 
 # GVK admin blockers (replacing SC Blockers)
@@ -61,7 +61,7 @@ Rebuilt in Blender with SEUT, source file `Source/Blockers/GVK_Blockers.blend` (
 
 - A plain box of exactly SC's size: no bevels (owner, 2026-11-23). Checked against SC's models: same extents to the metre.
 - The vanilla armor material `HeavySquarePlate`, tiled so one plate pattern covers 5 m (twice vanilla heavy armor's 2.5 m), instead of one plate per slab. Vanilla's plate model stores 0.25 x 0.5 of the 4 x 2 texture sheet per 2.5 m plate, but its `PatternScale` tag of 4 divides that at load, so a vanilla plate really shows 0.0625 x 0.125. The slabs use 0.0125 UV per metre across and 0.025 up; plate seams land on the slab edges. The first export used the raw span and showed plates half vanilla size (owner, 2026-11-23); fixed the same day. Keeping a vanilla armor material name keeps paint and armor skins working, so the prefabs' `Weldless` and `SciFi_Armor` colors stay.
-- A box collision, as now.
+- Model collision: each block definition uses `BlockTopology` `TriangleMesh`, so the game collides with the model's own mesh (the same box) instead of a separate `Cube` box (commit 5f8dc9d, 2026-12-19).
 - No decals, no build stages and no LODs (owner, 2026-11-23): each slab is 12 triangles, so a LOD would be the same box, and nobody welds them up.
 
 The mount points are fixed to each shape's real size.
