@@ -1,0 +1,7 @@
+# Hub #771 (9d10340): Shield Generator Type II has a station-only, 2-per-faction Block Restrictions rule matching the
+# Shield Generator, and both descriptions state Shield Core Beacon, Station Only, Max 2 per faction shared, and Z2-Z3
+# siegeability.
+expect world def.errors=none
+br-rule MyObjectBuilder_SafeZoneBlock/SafeZoneBlockReskin PlayerMaxCount=0 GridMaxCount=0 FactionMaxCount=2 AllowedForNPC=true AllowedForPlayer=true AllowedForUnowned=false AllowedForNPCStaticOnly=true AllowedForPlayerStaticOnly=true AllowedForUnownedStaticOnly=false
+def-desc SafeZoneBlock "Shield Core Beacon" "Station Only" "Max 2 per faction" "Shield Generator Type II" "NOT siegable in Z0-Z1" "Can be sieged in Z2-Z3"
+def-desc SafeZoneBlockReskin "Shield Core Beacon" "Station Only" "Max 2 per faction" "Shield Generator" "NOT siegable in Z0-Z1" "Can be sieged in Z2-Z3"

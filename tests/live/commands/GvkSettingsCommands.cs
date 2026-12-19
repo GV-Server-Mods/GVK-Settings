@@ -145,6 +145,37 @@ namespace SETestKit
 					throw new Exception(words[0] + " has " + na + " components, " + words[1] + " has " + nb);
 				return words[0] + " " + na + " < " + words[1] + " " + nb;
 			});
+
+			On("br-rule", "br-rule <Type/Subtype> <Field=Value>...", "fails unless BlockRestrictions_GVK.sbc has a DefaultSetting for Type/Subtype with every Field=Value", words =>
+			{
+				var rules = ReadBlockRestrictions();
+				Dictionary<string, string> rule;
+				if (!rules.TryGetValue(words[0], out rule))
+					throw new Exception("BlockRestrictions_GVK.sbc has no DefaultSetting for " + words[0]);
+				var bad = new List<string>();
+				foreach (var pair in words.Skip(1))
+				{
+					int eq = pair.IndexOf('=');
+					if (eq < 1) throw new Exception("expected Field=Value, got " + pair);
+					string key = pair.Substring(0, eq), want = pair.Substring(eq + 1);
+					string got;
+					if (!rule.TryGetValue(key, out got) || !string.Equals(got, want, StringComparison.OrdinalIgnoreCase))
+						bad.Add(key + "=" + (got ?? "<missing>") + " (want " + want + ")");
+				}
+				if (bad.Count > 0)
+					throw new Exception(words[0] + ": " + string.Join(", ", bad));
+				return words[0] + " ok";
+			});
+
+			On("def-desc", "def-desc <subtype> <text>...", "fails unless the block definition's DescriptionText contains every text snippet", words =>
+			{
+				var def = Block(words[0]);
+				string desc = def.DescriptionText ?? "";
+				var missing = words.Skip(1).Where(s => desc.IndexOf(s, StringComparison.OrdinalIgnoreCase) < 0).ToList();
+				if (missing.Count > 0)
+					throw new Exception(words[0] + " description lacks: " + string.Join(", ", missing) + " (was: " + desc + ")");
+				return words[0] + " description ok";
+			});
 		}
 
 		static MyCubeBlockDefinition Def(IMyTerminalBlock block)
@@ -216,6 +247,49 @@ namespace SETestKit
 		{
 			return string.Join(", ", def.Components.GroupBy(c => c.Definition.Id.SubtypeName)
 				.OrderBy(g => g.Key).Select(g => g.Key + " x" + g.Sum(c => c.Count)));
+		}
+
+		// Parses [DefaultSetting] blocks from BlockRestrictions_GVK.sbc (plain text: whitelist has no XML reader).
+		Dictionary<string, Dictionary<string, string>> ReadBlockRestrictions()
+		{
+			string text;
+			using (var reader = MyAPIGateway.Utilities.ReadFileInModLocation("Data/BlockRestrictions_GVK.sbc", ModContext.ModItem))
+				text = reader.ReadToEnd();
+			var rules = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
+			int pos = 0;
+			while (true)
+			{
+				int start = text.IndexOf("[DefaultSetting]", pos, StringComparison.Ordinal);
+				if (start < 0) break;
+				int end = text.IndexOf("[/DefaultSetting]", start, StringComparison.Ordinal);
+				if (end < 0) break;
+				string block = text.Substring(start, end - start);
+				var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+				int f = 0;
+				while (f < block.Length)
+				{
+					int lb = block.IndexOf('[', f);
+					if (lb < 0) break;
+					int rb = block.IndexOf(']', lb + 1);
+					if (rb < 0) break;
+					string tag = block.Substring(lb + 1, rb - lb - 1);
+					if (tag.StartsWith("/", StringComparison.Ordinal) || tag == "DefaultSetting")
+					{
+						f = rb + 1;
+						continue;
+					}
+					string close = "[/" + tag + "]";
+					int c = block.IndexOf(close, rb + 1, StringComparison.Ordinal);
+					if (c < 0) { f = rb + 1; continue; }
+					fields[tag] = block.Substring(rb + 1, c - rb - 1).Trim();
+					f = c + close.Length;
+				}
+				string type;
+				if (fields.TryGetValue("Type", out type))
+					rules[type] = fields;
+				pos = end + "[/DefaultSetting]".Length;
+			}
+			return rules;
 		}
 	}
 }
