@@ -6,8 +6,8 @@ and VF_Packer.UnpackNormal.
 """
 import json, math, struct, sys
 import os
-# mwm_dummies.py comes from the se-dev-seut skill's scripts folder (SEUT_SCRIPTS overrides)
-sys.path.insert(0, os.environ.get("SEUT_SCRIPTS", os.path.expanduser(r"~\.agents\skills\se-dev-seut\scripts")))
+# mwm_dummies.py comes from the se-dev-blender skill's scripts folder (SEUT_SCRIPTS overrides)
+sys.path.insert(0, os.environ.get("SEUT_SCRIPTS", os.path.expanduser(r"~\.agents\skills\se-dev-blender\scripts")))
 from mwm_dummies import read_string, read_int, read_floats, read_dummies
 
 
