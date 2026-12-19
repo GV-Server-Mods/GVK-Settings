@@ -1,0 +1,33 @@
+# Hub #829 (b74c733): Block Restrictions removes both safe zones and player core beacons when a grid becomes unowned
+# (transferred to Nobody), while keeping player-owned ones on stations. Grids start owned then transfer to nobody
+# because Block Restrictions' Entity.UpdateOwner only queues an initial scan when newOwner != OwnerId (default 0).
+set world GameMode=Survival
+build psafe SafeZoneBlock at=ground+0,40,0 station noplate owner=player
+build pcore LargeBlockBeacon at=ground+0,60,0 station noplate owner=player
+build usafe1 SafeZoneBlock at=ground+0,100,0 station noplate owner=player
+build usafe2 SafeZoneBlockReskin at=ground+0,120,0 station noplate owner=player
+build ucore1 LargeBlockBeacon at=ground+0,140,0 station noplate owner=player
+build ucore2 SmallBlockBeacon at=ground+0,160,0 station noplate owner=player
+build ucore3 LargeBlockBeacon_SupportCore at=ground+0,180,0 station noplate owner=player
+build ucore4 LargeBlockBeacon_ShieldCore at=ground+0,200,0 station noplate owner=player
+wait 2
+expect usafe1 exists=true
+expect usafe2 exists=true
+expect ucore1 exists=true
+expect ucore2 exists=true
+expect ucore3 exists=true
+expect ucore4 exists=true
+set usafe1 owner=nobody
+set usafe2 owner=nobody
+set ucore1 owner=nobody
+set ucore2 owner=nobody
+set ucore3 owner=nobody
+set ucore4 owner=nobody
+until usafe1 exists=false within=5
+until usafe2 exists=false within=5
+until ucore1 exists=false within=5
+until ucore2 exists=false within=5
+until ucore3 exists=false within=5
+until ucore4 exists=false within=5
+expect psafe exists=true
+expect pcore exists=true

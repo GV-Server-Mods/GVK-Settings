@@ -1,0 +1,42 @@
+# Hub #829 (b74c733, 738fde9): unowned grids have all 12 player cores and both safe zones disallowed in
+# BlockRestrictions_GVK.sbc (while the 4 ARYX/SG weapons stay allowed for unowned), and GVK_UnownedPowerOff.cs switches
+# off power producers on unowned grids after 3 s, keeps them off if toggled or newly added, and releases them once owned.
+set world GameMode=Survival
+expect world def.errors=none
+# 1. Block Restrictions rules for unowned grids.
+br-rule MyObjectBuilder_SafeZoneBlock/SafeZoneBlock AllowedForUnowned=false
+br-rule MyObjectBuilder_SafeZoneBlock/SafeZoneBlockReskin AllowedForUnowned=false
+br-rule MyObjectBuilder_Beacon/LargeBlockBeacon AllowedForUnowned=false
+br-rule MyObjectBuilder_Beacon/SmallBlockBeacon AllowedForUnowned=false
+br-rule MyObjectBuilder_Beacon/LargeBlockBeacon_MediumCore AllowedForUnowned=false
+br-rule MyObjectBuilder_Beacon/LargeBlockBeacon_HeavyCore AllowedForUnowned=false
+br-rule MyObjectBuilder_Beacon/LargeBlockBeacon_SupportCore AllowedForUnowned=false
+br-rule MyObjectBuilder_Beacon/LargeBlockBeacon_Fortress AllowedForUnowned=false
+br-rule MyObjectBuilder_Beacon/LargeBlockBeacon_Pipeline AllowedForUnowned=false
+br-rule MyObjectBuilder_Beacon/LargeBlockBeacon_ShieldCore AllowedForUnowned=false
+br-rule MyObjectBuilder_Beacon/LargeBlockBeacon_Scrap AllowedForUnowned=false
+br-rule MyObjectBuilder_Beacon/SmallBlockBeacon_Scrap AllowedForUnowned=false
+br-rule MyObjectBuilder_Beacon/LargeBlockBeaconReskin AllowedForUnowned=false
+br-rule MyObjectBuilder_Beacon/SmallBlockBeaconReskin AllowedForUnowned=false
+br-rule MyObjectBuilder_ConveyorSorter/ARYXMissileBattery AllowedForUnowned=true
+br-rule MyObjectBuilder_ConveyorSorter/ARYXHydraTurret AllowedForUnowned=true
+br-rule MyObjectBuilder_LargeMissileTurret/ARYXCycloneCannon AllowedForUnowned=true
+br-rule MyObjectBuilder_SmallMissileLauncherReload/Missiles_Rockets_SGReloadableLauncher AllowedForUnowned=true
+# 2. GVK_UnownedPowerOff.cs runtime behavior.
+build unowned LargeBlockBatteryBlock at=ground+0,40,0 station owner=nobody
+build owned LargeBlockBatteryBlock at=ground+0,80,0 station owner=player
+# Unowned battery is switched off after the 3 s spawn grace delay; owned battery stays on.
+until unowned/Battery enabled=false within=8
+expect owned/Battery enabled=true
+# Toggling power back on while still unowned is immediately reverted.
+set unowned/Battery enabled=true
+until unowned/Battery enabled=false within=3
+# A new power producer added to a watched unowned grid is also switched off.
+place unowned LargeBlockSmallGenerator@2,1,0 owner=nobody
+until unowned/LargeBlockSmallGenerator enabled=false within=3
+# Once the grid becomes owned, GVK_UnownedPowerOff unwatches it and power can be turned back on.
+set unowned owner=player
+wait 3
+set unowned/Battery enabled=true
+wait 3
+expect unowned/Battery enabled=true
