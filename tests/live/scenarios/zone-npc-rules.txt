@@ -1,0 +1,40 @@
+# Hub #787 (07c18c3): zone scripts leave NPC-owned refineries and assemblers on inside Zone 0/1, and re-arm NPC-owned
+# "NPC Weapon" blocks once past 20.5 km from Crossroads (62495, 28019, 37195) on a grid with a working NPC remote
+# control. Player blocks, unnamed NPC weapons, and grids without a working NPC remote stay off.
+set world GameMode=Survival
+# 1. Production inside Zone 0: player refinery and assembler switch off; pirate ones stay on.
+build pprod LargeRefinery LargeAssembler LargeBlockBatteryBlock at=62495,28019,37195 station owner=player
+build nprod LargeRefinery LargeAssembler LargeBlockBatteryBlock at=62495,28019,37255 station owner=pirate
+until pprod/Refinery enabled=false within=5
+until pprod/Assembler enabled=false within=5
+wait 2
+expect nprod/Refinery enabled=true working=true
+expect nprod/Assembler enabled=true working=true
+# 2. NPC weapon re-arm past 20.5 km, plus negative controls (wrong name, remote off, player owner).
+build npcarm LargeGatlingTurretReskin LargeBlockRemoteControl LargeBlockBatteryBlock at=62495,28019,37315 ship owner=pirate
+build npcnoname LargeGatlingTurretReskin LargeBlockRemoteControl LargeBlockBatteryBlock at=62495,28019,37375 ship owner=pirate
+build npcnorem LargeGatlingTurretReskin LargeBlockBatteryBlock at=62495,28019,37435 ship owner=pirate
+build plarm LargeGatlingTurretReskin LargeBlockRemoteControl LargeBlockBatteryBlock at=62495,28019,37495 ship owner=player
+set npcarm/LargeGatlingTurretReskin name="NPC Weapon"
+set npcnoname/LargeGatlingTurretReskin name="Other Turret"
+set npcnorem/LargeGatlingTurretReskin name="NPC Weapon"
+set plarm/LargeGatlingTurretReskin name="NPC Weapon"
+# All four turrets switch off inside Zone 0 (< 20 km).
+until npcarm/LargeGatlingTurretReskin enabled=false within=5
+until npcnoname/LargeGatlingTurretReskin enabled=false within=5
+until npcnorem/LargeGatlingTurretReskin enabled=false within=5
+until plarm/LargeGatlingTurretReskin enabled=false within=5
+# Inside the 20.0-20.5 km hysteresis band (20.2 km from Crossroads): must NOT re-arm yet.
+move npcarm 62495,28019,57395
+wait 3
+expect npcarm/LargeGatlingTurretReskin enabled=false
+# Past 20.5 km (20.6 km from Crossroads): only npcarm re-arms.
+move npcarm 62495,28019,57795
+move npcnoname 62495,28019,57855
+move npcnorem 62495,28019,57915
+move plarm 62495,28019,57975
+until npcarm/LargeGatlingTurretReskin enabled=true within=5
+wait 2
+expect npcnoname/LargeGatlingTurretReskin enabled=false
+expect npcnorem/LargeGatlingTurretReskin enabled=false
+expect plarm/LargeGatlingTurretReskin enabled=false

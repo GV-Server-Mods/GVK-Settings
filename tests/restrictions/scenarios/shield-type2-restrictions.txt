@@ -1,0 +1,15 @@
+# Hub #771 (9d10340): Block Restrictions enforces the station-only rule on Shield Generator Type II (SafeZoneBlockReskin).
+# On a dynamic ship (player or pirate) it is removed; on a station it stays.
+set world GameMode=Survival
+build pship SafeZoneBlockReskin at=ground+0,40,0 ship noplate owner=player
+build pstat SafeZoneBlockReskin at=ground+0,80,0 station noplate owner=player
+build nship SafeZoneBlockReskin at=ground+0,120,0 ship noplate owner=pirate
+build nstat SafeZoneBlockReskin at=ground+0,160,0 station noplate owner=pirate
+expect pship exists=true
+expect pstat exists=true
+expect nship exists=true
+expect nstat exists=true
+until pship exists=false within=5
+until nship exists=false within=5
+expect pstat exists=true
+expect nstat exists=true

@@ -1,0 +1,28 @@
+# Hub #777 (a849887): the 14 GVK ToolCore tool subtypes (MyObjectBuilder_ConveyorSorter) are on the Zone 0 sorter
+# whitelist in LimitedProdZone_ConveyorSorter.cs, so they stay enabled inside 20 km of Crossroads (62495, 28019, 37195)
+# while a non-whitelisted ConveyorSorter weapon (ARYXMissileBattery on a station) is switched off.
+set world GameMode=Survival
+# Control: a non-whitelisted ConveyorSorter weapon inside Zone 0 is switched off by LimitedProdZone_ConveyorSorter.
+build ctrl ARYXMissileBattery LargeBlockBatteryBlock at=62495,28019,37195 station owner=player
+# All 8 large-grid ToolCore tools inside Zone 0 (well under 20 km from Crossroads).
+build ltools LargeBlockBatteryBlock GVK_LargeShipWelder GVK_LargeShipWelderReskin GVK_LargeShipGrinder GVK_LargeShipGrinderReskin GVK_LargeBlockDrill GVK_LargeBlockDrillReskin GVK_LargePrototechDrill GVK_LargeSalvageBeamTurret at=62495,28019,37255 station owner=player
+# All 6 small-grid ToolCore tools inside Zone 0.
+build stools SmallBlockBatteryBlock GVK_SmallShipWelder GVK_SmallShipWelderReskin GVK_SmallShipGrinder GVK_SmallShipGrinderReskin GVK_SmallBlockDrill GVK_SmallBlockDrillReskin at=62495,28019,37315 station owner=player
+# Wait for the control weapon to be turned off (proves the 100-tick Zone 0 sorter script ran).
+until ctrl/ARYXMissileBattery enabled=false within=5
+wait 2
+# All 14 ToolCore tool subtypes must still be enabled.
+expect ltools/GVK_LargeShipWelder enabled=true
+expect ltools/GVK_LargeShipWelderReskin enabled=true
+expect ltools/GVK_LargeShipGrinder enabled=true
+expect ltools/GVK_LargeShipGrinderReskin enabled=true
+expect ltools/GVK_LargeBlockDrill enabled=true
+expect ltools/GVK_LargeBlockDrillReskin enabled=true
+expect ltools/GVK_LargePrototechDrill enabled=true
+expect ltools/GVK_LargeSalvageBeamTurret enabled=true
+expect stools/GVK_SmallShipWelder enabled=true
+expect stools/GVK_SmallShipWelderReskin enabled=true
+expect stools/GVK_SmallShipGrinder enabled=true
+expect stools/GVK_SmallShipGrinderReskin enabled=true
+expect stools/GVK_SmallBlockDrill enabled=true
+expect stools/GVK_SmallBlockDrillReskin enabled=true

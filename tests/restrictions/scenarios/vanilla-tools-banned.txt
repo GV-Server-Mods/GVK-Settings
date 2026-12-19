@@ -1,0 +1,27 @@
+# Hub #775 (9d10340): Block Restrictions removes vanilla drills, grinders and welders from player grids while allowing
+# them on NPC grids.
+set world GameMode=Survival
+build npcd LargeBlockDrill at=ground+0,40,0 station noplate owner=pirate
+build npcg LargeShipGrinder at=ground+0,60,0 station noplate owner=pirate
+build npcw LargeShipWelder at=ground+0,80,0 station noplate owner=pirate
+build pd LargeBlockDrill at=ground+0,120,0 station noplate owner=player
+build pds SmallBlockDrill at=ground+0,140,0 station noplate owner=player
+build pdp LargeBlockPrototechDrill at=ground+0,160,0 station noplate owner=player
+build pg LargeShipGrinder at=ground+0,180,0 station noplate owner=player
+build pgs SmallShipGrinder at=ground+0,200,0 station noplate owner=player
+build pw LargeShipWelder at=ground+0,220,0 station noplate owner=player
+expect pd exists=true
+expect pds exists=true
+expect pdp exists=true
+expect pg exists=true
+expect pgs exists=true
+expect pw exists=true
+until pd exists=false within=5
+until pds exists=false within=5
+until pdp exists=false within=5
+until pg exists=false within=5
+until pgs exists=false within=5
+until pw exists=false within=5
+expect npcd exists=true
+expect npcg exists=true
+expect npcw exists=true
