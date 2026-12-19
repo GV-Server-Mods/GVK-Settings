@@ -3,7 +3,12 @@
 	<!-- Ammo stockpile explosion sounds. Vanilla DetonationData.CalculateAmmoExplosionEffects returns
 	     Explosion_Ammunition{Tiny,Small,Medium,Large} by stored ammo volume and uses it as both the particle
 	     and the sound cue, but vanilla ships no sounds with these names (silent explosions plus
-	     "Could not find any sound" log spam). These reuse vanilla wave files only. -->
+	     "Could not find any sound" log spam). These reuse vanilla wave files only.
+	     Keep the <Start> paths WITHOUT ".wav": each logs "File does not have a proper extension" (a warning), but
+	     the audio engine then finds Content\Audio\<path>.wav (MyWaveBank.FindAudioFile). With ".wav" the
+	     definition check looks in Content\<path> without "Audio\", logs "Resource not found" and sets the wave to
+	     null, so the explosion is silent (MyDefinitionManager.ProcessContentFilePath). Owner, 2026-12-04: keep all
+	     10 waves per size and accept the 32 warnings. -->
 	<Sounds>
 		<!-- Under 125 L of ammo: small missile blast, quieter -->
 		<Sound>
