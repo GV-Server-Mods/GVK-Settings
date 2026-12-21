@@ -79,3 +79,17 @@ until world notes~"WARNING, Please fix the following:" within=3
 expect world notes~"Grid does not have a beacon. Build one to avoid cleanup deletion."
 pilot exit sa/Cockpit
 until world notes!~"WARNING" within=15
+
+# J10 (b): a beacon only on a piston's top part (a mechanical subgrid) does not count; the cockpit still warns.
+build ps LargeBlockBatteryBlock@0,0,0 LargeBlockCockpit@1,0,0:Forward,Up LargePistonBase@2,0,0:Forward,Up at=space station noplate
+until ps/Piston working=true within=5
+expect ps/Piston attached=true
+expect ps subgrids=2
+place Subgrid LargeBlockBeacon@0,1,0 owner=player
+until Subgrid/Beacon exists=true within=5
+until world notes!~"WARNING" within=15
+pilot ps/Cockpit move=0,0,-1 for=0.5s
+until world notes~"WARNING, Please fix the following:" within=3
+expect world notes~"Grid does not have a beacon. Build one to avoid cleanup deletion."
+pilot exit ps/Cockpit
+until world notes!~"WARNING" within=15

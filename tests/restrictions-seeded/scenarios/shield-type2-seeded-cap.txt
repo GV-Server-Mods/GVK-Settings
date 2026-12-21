@@ -1,0 +1,28 @@
+# dedicated server
+# E44 (hub #771): seeded BlockRestrictions.cfg enforces the shared 2-per-faction / 2-per-player cap across
+# Shield Generator (SafeZoneBlock) and Shield Generator Type II (SafeZoneBlockReskin).
+# As a non-admin Survival client, placing 1 of each on stations succeeds; placing a 3rd of either type removes it.
+set world GameMode=Survival
+client faction create TST "Test Faction"
+expect client faction=TST within=5
+
+# Place 1 Shield Generator and 1 Shield Generator Type II on stations: both stay.
+build sh1 SafeZoneBlock at=ground+0,40,0 station noplate owner=client share=Faction
+build sh2 SafeZoneBlockReskin at=ground+0,80,0 station noplate owner=client share=Faction
+wait 3
+expect sh1 exists=true
+expect sh2 exists=true
+
+# A 3rd shield (Type II) exceeds the shared 2-per-faction cap and is removed.
+build sh3 LargeBlockArmorBlock@0,0,0 SafeZoneBlockReskin@1,0,0 at=ground+0,120,0 station noplate owner=client share=Faction
+expect sh3/SafeZoneBlockReskin exists=true
+until sh3/SafeZoneBlockReskin exists=false within=10
+expect sh1 exists=true
+expect sh2 exists=true
+
+# A 3rd shield of the original type is also removed while the first two stand.
+build sh4 LargeBlockArmorBlock@0,0,0 SafeZoneBlock@1,0,0 at=ground+0,160,0 station noplate owner=client share=Faction
+expect sh4/SafeZoneBlock exists=true
+until sh4/SafeZoneBlock exists=false within=10
+expect sh1 exists=true
+expect sh2 exists=true

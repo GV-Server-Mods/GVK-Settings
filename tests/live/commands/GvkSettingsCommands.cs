@@ -209,6 +209,28 @@ namespace SETestKit
 					throw new Exception(words[0] + " description lacks: " + string.Join(", ", missing) + " (was: " + desc + ")");
 				return words[0] + " description ok";
 			});
+
+			// Splits every block at X >= minX off a grid into a named second grid so scenarios can test both halves (J8).
+			On("split-half", "split-half <grid> <minX> <newName>", "splits all blocks with X >= minX off grid and names the new grid newName", words =>
+			{
+				IMyCubeGrid target = null;
+				MyAPIGateway.Entities.GetEntities(null, e =>
+				{
+					var g = e as IMyCubeGrid;
+					if (g != null && g.CustomName == words[0]) target = g;
+					return false;
+				});
+				if (target == null) throw new Exception("no grid named " + words[0]);
+				int minX = int.Parse(words[1]);
+				var all = new List<IMySlimBlock>();
+				target.GetBlocks(all);
+				var right = all.Where(b => b.Position.X >= minX).ToList();
+				if (right.Count == 0) throw new Exception(words[0] + " has no blocks with X >= " + minX);
+				var created = target.Split(right, true);
+				if (created == null) throw new Exception("splitting " + words[0] + " returned null");
+				created.CustomName = words[2];
+				return words[0] + " split into " + words[2] + " (" + right.Count + " blocks)";
+			});
 		}
 
 		static MyCubeBlockDefinition Def(IMyTerminalBlock block)

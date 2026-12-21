@@ -42,6 +42,22 @@ expect b exists=false within=2
 invoke a/Programmable 0.2
 expect a/Timer TriggerDelay=1 within=2
 
+# J8 (b): splitting a grid with a programmable block and a timer on each side of a connecting armor block keeps the 1 s
+# minimum delay on both halves.
+build sp LargeBlockArmorBlock@0,-1,0 LargeBlockArmorBlock@1,-1,0 LargeBlockArmorBlock@2,-1,0 LargeBlockArmorBlock@3,-1,0 LargeBlockArmorBlock@4,-1,0 LargeBlockArmorBlock@5,-1,0 LargeBlockArmorBlock@6,-1,0 LargeBlockBatteryBlock@0,0,0 LargeProgrammableBlock@1,0,0 TimerBlockLarge@2,0,0 TimerBlockLarge@4,0,0 LargeProgrammableBlock@5,0,0 LargeBlockBatteryBlock@6,0,0 at=space ship noplate
+until sp/LargeProgrammableBlock[0] working=true within=5
+until sp/LargeProgrammableBlock[1] working=true within=5
+set sp/LargeProgrammableBlock[0] pb.code="public void Main(string arg){ var l = new List<IMyTimerBlock>(); GridTerminalSystem.GetBlocksOfType(l); foreach (var t in l) t.TriggerDelay = float.Parse(arg); }"
+set sp/LargeProgrammableBlock[1] pb.code="public void Main(string arg){ var l = new List<IMyTimerBlock>(); GridTerminalSystem.GetBlocksOfType(l); foreach (var t in l) t.TriggerDelay = float.Parse(arg); }"
+split-half sp 4 sp2
+remove sp/@3,-1,0
+expect sp exists=true blocks=6
+expect sp2 exists=true blocks=6
+invoke sp/Programmable 0.4
+expect sp/Timer TriggerDelay=1 within=2
+invoke sp2/Programmable 0.4
+expect sp2/Timer TriggerDelay=1 within=2
+
 # J8 (b): a grid that arrives as a whole, as a paste does (a blueprint with a timer, a programmable block and two pistons).
 spawn pasted tests/live/blueprints/depatch-paste.sbc at=space station
 until pasted exists=true within=5
