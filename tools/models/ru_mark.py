@@ -15,7 +15,7 @@ R_BODY, OFF = 0.192, 0.0015
 CENTER = math.radians(-135)            # faces the icon camera (SE -X, -Z)
 CODE = os.environ.get("RU_CODE", "KHR-0417")
 
-# TextAtlas glyph boxes (u0, v0, u1, v1), Blender v (up), se-dev-seut atlas-regions.md; 1024 px, cap 123 px
+# TextAtlas glyph boxes (u0, v0, u1, v1), Blender v (up), se-dev-blender atlas-regions.md; 1024 px, cap 123 px
 G = {"R": (0.4668, 0.5283, 0.5439, 0.6484), "U": (0.8984, 0.5283, 0.9746, 0.6504), "K": (0.3857, 0.6943, 0.46, 0.8164),
      "H": (0.0205, 0.6943, 0.0918, 0.8164), "0": (0.3027, 0.0215, 0.3877, 0.1416), "1": (0.041, 0.1963, 0.0752, 0.3164),
      "2": (0.1602, 0.1963, 0.2461, 0.3164), "3": (0.3037, 0.1963, 0.3867, 0.3164), "4": (0.4521, 0.1963, 0.5342, 0.3164),

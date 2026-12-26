@@ -1,0 +1,12 @@
+# Where every model in Content/Models comes from; a check reads this on each pull request.
+# Format: https://github.com/GV-Server-Mods/.github/tree/main/model-sources
+
+Cubes/Large/Blockers/* = Source/Blockers/GVK_Blockers.blend
+CopperIngot            = script: tools/models/cu_mark.py
+LithiumBarrel          = script: tools/models/ru_mark.py
+Components/AlkalineCell = script: tools/models/mwm_retexture.py
+Cubes/*/Core_*         = other mod: core beacons made for GVK by Dnoxl
+Cubes/*ScrapBeacon     = other mod: Scrap Beacon by nevcairiel, model by Chipstix213, Workshop 2965390174
+Cubes/RunwayMiddleWide* = other mod: runway by Nukeguard
+RB_HydrogenTankMedium_* = other mod: 3x3x3 Small Grid Hydrogen Tank by RavenBolt, Workshop 540440994
+PSYCHO/*               = other mod: Animated Safezone Generator by TwitchingPsycho, Workshop 2202391036

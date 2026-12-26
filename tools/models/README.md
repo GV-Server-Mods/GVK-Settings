@@ -21,7 +21,7 @@ These scripts rebuild the item models GVK_Settings restyles and render their ico
 
 - Python 3 with Pillow, Blender 4.5, and texconv from the Space Engineers ModSDK (`Tools\TexturePacking\Tools\texconv.exe`).
 - The game's `Content` folder. Set `SE_CONTENT` if it is not in the default Steam folder.
-- For icons, SEUT's `Materials.blend` (set `SEUT_MATERIALS` if it is not `C:\SE_Assets\Materials\Materials.blend`) and `mwm_dummies.py` from the se-dev-seut skill (set `SEUT_SCRIPTS` if the skill is not in `~\.agents\skills\se-dev-seut`).
+- For icons, SEUT's `Materials.blend` (set `SEUT_MATERIALS` if it is not `C:\SE_Assets\Materials\Materials.blend`) and `mwm_dummies.py` from the se-dev-blender skill (set `SEUT_SCRIPTS` if the skill is not in `~\.agents\skills\se-dev-blender`).
 
 ## Rebuild the models
 
