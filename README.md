@@ -151,6 +151,9 @@ Open issues in the hub tracker, [GV-Server-Mods/GVK-Settings](https://github.com
 - **Lifted Wheels Suspension**: Credit to *Zantulo* ([Workshop #2727185097](https://steamcommunity.com/sharedfiles/filedetails/?id=2727185097)).
 - **Animated Safezone Generator**: Credit to *TwitchingPsycho* ([Workshop #2202391036](https://steamcommunity.com/sharedfiles/filedetails/?id=2202391036)).
 - **3x3x3 Small Grid Hydrogen Tank**: Credit to *RavenBolt* ([Workshop #540440994](https://steamcommunity.com/sharedfiles/filedetails/?id=540440994)).
+- **Core beacons**: Models made for GVK by *Dnoxl*.
+- **Scrap Beacons**: Credit to *nevcairiel* ([Workshop #2965390174](https://steamcommunity.com/sharedfiles/filedetails/?id=2965390174)); model by *Chipstix213*.
+- **Wide runway**: Model by *Nukeguard*, used with permission.
 - **Klime Utility Mechanics**: Incorporates concepts and code (with *Klime's* permission) from:
   - [Workshop #1871733117](https://steamcommunity.com/sharedfiles/filedetails/?id=1871733117)
   - [Workshop #2533952116](https://steamcommunity.com/sharedfiles/filedetails/?id=2533952116)

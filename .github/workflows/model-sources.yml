@@ -1,0 +1,8 @@
+name: Model sources
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  model-sources:
+    uses: GV-Server-Mods/.github/.github/workflows/model-sources.yml@main

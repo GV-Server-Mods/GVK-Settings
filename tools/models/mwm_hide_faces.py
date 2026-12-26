@@ -2,7 +2,7 @@ r"""Hide one material's faces past a plane in a Space Engineers .mwm, keeping th
 
 Each hidden triangle gets all three corners on one vertex, so it has no area and never draws; vertices, UVs,
 other parts and every offset stay byte for byte. Used for decal faces wrapped onto a curved surface, which
-render broken (a DECAL_CUTOUT material works on flat faces only; se-dev-seut SKILL.md).
+render broken (a DECAL_CUTOUT material works on flat faces only; se-dev-blender SKILL.md).
     python mwm_hide_faces.py <in.mwm> <out.mwm> <material> <axis x|y|z> <min> [--max N] [--dry-run]
 A triangle is hidden when all its corners lie between min and max on that axis (model metres). Hub #766:
 the Griffin missile's nose decal (owner, 2026-11-23).
