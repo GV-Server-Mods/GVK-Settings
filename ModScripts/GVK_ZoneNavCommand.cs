@@ -368,8 +368,6 @@ namespace GVK.Navigation
         private bool _hudLayoutInit;                       // First-tick layout done (see UpdateBeforeSimulation)
         private bool _ssHudDrawFailed;                     // A draw error turns the HUD off for the session
         private bool _ssMapDrawFailed;                     // And the satellite map
-        private long _ssRangeKey = long.MinValue;          // Radar range label, re-formatted only when it changes
-        private string _ssRangeText;
         private long _ssLowerKmKey = long.MinValue;
         private string _ssLowerKmText;
         private long _ssHigherKmKey = long.MinValue;
@@ -477,23 +475,25 @@ namespace GVK.Navigation
         private bool showMinimapGps = true;
         private bool showMinimapSignals = true;
         private bool showMinimapOwnSignals = true;
-        private float minimapScale = 1.0f;
+        private float minimapScale = GvkRadarScale.DEFAULT_SIZE;
         private double minimapOffsetX = 1.0;
         private double minimapOffsetY = 1.0;
 
         public enum RadarScaleMode
         {
             Linear,
-            Logarithmic
+            Expanded // Expanded Close Range: a square root, saved as RadarScale 1
         }
 
-        private RadarScaleMode radarScale = RadarScaleMode.Linear; // Log view on or off; the range sets the edge in both
+        private RadarScaleMode radarScale = RadarScaleMode.Linear; // The range sets the edge in both views
         private double radarRangeMeters = GvkRadarScale.DEFAULT_RANGE;
         private readonly double[] _radarRings = new double[GvkRadarScale.MAX_RINGS];
         private int _radarRingCount;
-        private double _radarRingsRange = -1.0;    // Range and view the rings and their label were worked out for
-        private bool _radarRingsLog;
-        private string _radarRingText = string.Empty;
+        private double _radarRingsRange = -1.0;    // Range the rings were worked out for
+        private readonly string[] _ringNumbers = new string[GvkRadarScale.MAX_RINGS];
+        private readonly double[] _ringNumFractions = new double[GvkRadarScale.MAX_RINGS];
+        private int _ringNumMask; // GvkRadarScale.ShownNumbers
+        private long _ringNumKey = long.MinValue; // Range, view, text size and window the ring numbers were laid out for
         private double _ownSeenRadius = -1.0;      // Largest working broadcast on the player's grid, per scan; -1 on foot
         private long _ssSeenKey = long.MinValue;
         private string _ssSeenText;
@@ -539,7 +539,8 @@ namespace GVK.Navigation
             public bool ShowMinimap { get; set; } = true;
             public int RadarScale { get; set; } = 0;
             public double RadarRangeMeters { get; set; } = 3000.0;
-            public float MinimapScale { get; set; } = 1.0f;
+            public float MinimapScale { get; set; } = GvkRadarScale.DEFAULT_SIZE;
+            public int RadarSizeVersion { get; set; } = 0; // Missing in configs saved while the default size was 100%
             public double MinimapOffsetX { get; set; } = 1.0;
             public double MinimapOffsetY { get; set; } = 1.0;
             public bool ShowMinimapGps { get; set; } = true;
@@ -756,11 +757,11 @@ namespace GVK.Navigation
                             if (cfg != null)
                             {
                                 showMinimap = cfg.ShowMinimap;
-                                radarScale = cfg.RadarScale == 1 ? RadarScaleMode.Logarithmic : RadarScaleMode.Linear;
-                                // An old log-view config holds 30 km, the range log view had before it took the slider's
-                                radarRangeMeters = (cfg.RadarRangeMeters >= GvkRadarScale.MIN_RANGE && cfg.RadarRangeMeters <= 50000.0)
+                                radarScale = cfg.RadarScale == 1 ? RadarScaleMode.Expanded : RadarScaleMode.Linear;
+                                // A config from before the range slider may hold 30 km; 0.5 km, the old floor, loads as 1 km
+                                radarRangeMeters = (cfg.RadarRangeMeters >= 500.0 && cfg.RadarRangeMeters <= 50000.0)
                                     ? GvkRadarScale.ClampRange(cfg.RadarRangeMeters) : GvkRadarScale.DEFAULT_RANGE;
-                                minimapScale = (cfg.MinimapScale >= HUD_SCALE_MIN && cfg.MinimapScale <= HUD_SCALE_MAX) ? cfg.MinimapScale : 1.0f;
+                                minimapScale = GvkRadarScale.LoadSize(cfg.MinimapScale, cfg.RadarSizeVersion, HUD_SCALE_MIN, HUD_SCALE_MAX);
                                 showCompass = cfg.ShowCompass;
                                 showCompassGps = cfg.ShowCompassGps;
                                 showCompassSignals = cfg.ShowCompassSignals;
@@ -838,6 +839,7 @@ namespace GVK.Navigation
                     RadarScale = (int)radarScale,
                     RadarRangeMeters = radarRangeMeters,
                     MinimapScale = minimapScale,
+                    RadarSizeVersion = GvkRadarScale.SIZE_VERSION,
                     MinimapOffsetX = minimapOffsetX,
                     MinimapOffsetY = minimapOffsetY,
                     ShowCompass = showCompass,
@@ -2491,7 +2493,7 @@ namespace GVK.Navigation
             double horizDist = Math.Sqrt(fwdDist * fwdDist + rightDist * rightDist);
             if (horizDist > MAX_RADAR_TRACK_DIST || (wp.IsSignal && horizDist < 30.0)) return false;
 
-            double normDist = GvkRadarScale.Normalize(horizDist, radarRangeMeters, radarScale == RadarScaleMode.Logarithmic);
+            double normDist = GvkRadarScale.Normalize(horizDist, radarRangeMeters, radarScale == RadarScaleMode.Expanded);
             if (normDist > 1.0)
             {
                 normDist = 1.0; // Beyond range (up to 100 km): on the edge ring
@@ -2560,8 +2562,8 @@ namespace GVK.Navigation
             // Radar radius on screen (aspect corrected for a 1:1 circle): the picture's edge ring is the range
             float radiusY = gridDiameter * 0.5f * RADAR_EDGE_RING;
             float radiusX = radiusY / aspect;
-            bool logScale = radarScale == RadarScaleMode.Logarithmic;
-            AddRadarRings(cx, cy, radiusX, radiusY, aspect, 2.0 / camera.ViewportSize.X, logScale);
+            bool expanded = radarScale == RadarScaleMode.Expanded;
+            AddRadarRings(cx, cy, radiusX, radiusY, aspect, 2.0 / camera.ViewportSize.X, expanded);
 
             // Camera view "V": widens and narrows with game FOV and zoom
             if (showRadarFovLines)
@@ -2600,26 +2602,12 @@ namespace GVK.Navigation
                 }
             }
 
-            // Range label, bottom right of the card
+            // Ring numbers (the edge's gives the range), then how far your grid can be seen, top left
             float textScale = GetScreenSpaceTextScale(camera.ViewportSize);
-            var labelGrey = GvkUi.TextDim;
-            // Right-aligned by measure: a fixed start ran off the card on narrow (4:3) windows, where text is wider in HUD units
-            float rangeScale = 0.46f * s * textScale;
-            string rangeText = GetRadarRangeText();
-            double rangeW = _ssMinimap.MeasureWidthHud(rangeText, rangeScale) + (logScale ? _ssMinimap.MeasureWidthHud(RADAR_LOG_TAG, rangeScale) : 0.0);
-            double labelY = cy - bgHeight * 0.5 + 0.016 * s;
-            _ssMinimap.BeginRuns(cx + radarBoxWidth * 0.5 - 0.008 * s - rangeW, labelY, rangeScale, true);
-            _ssMinimap.AddRun(rangeText, labelGrey);
-            if (logScale) _ssMinimap.AddRun(RADAR_LOG_TAG, GvkUi.Accent);
-
-            // Ring distances bottom left, shrunk to clear the range label; how far your grid can be seen top left
-            double textLeft = cx - bgWidth * 0.5 + 0.012 * s;
-            double ringRoom = radarBoxWidth - 0.020 * s - 0.006 * s - rangeW;
-            double ringW = _ssMinimap.MeasureWidthHud(_radarRingText, rangeScale);
-            float ringScale = ringW > ringRoom && ringRoom > 0.0 ? rangeScale * (float)(ringRoom / ringW) : rangeScale;
-            _ssMinimap.AddText(_radarRingText, textLeft, labelY, ringScale, labelGrey, MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_TOP, true);
+            float labelScale = 0.46f * s * textScale;
+            AddRingNumbers(cx, cy, radiusX, radiusY, aspect, arrowSize, labelScale, camera.ViewportSize, expanded);
             if (_ownSeenRadius >= 0.0)
-                _ssMinimap.AddText(GetSeenText(), textLeft, cy + bgHeight * 0.5 - 0.006 * s, rangeScale, labelGrey,
+                _ssMinimap.AddText(GetSeenText(), cx - bgWidth * 0.5 + 0.012 * s, cy + bgHeight * 0.5 - 0.006 * s, labelScale, GvkUi.TextDim,
                     MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_TOP, true);
 
             // Pass 0 picks the markers and marks the sites they stand in for, pass 1 draws the sites, pass 2 draws
@@ -2655,22 +2643,8 @@ namespace GVK.Navigation
                 GetRadarVehicleAngle(upNormal, fwdTangent, rightTangent, forward));
         }
 
-        private const string RADAR_LOG_TAG = "(LOG)";
         private const float RADAR_EDGE_RING = 235.5f / 256f; // RadarGrid.dds: its edge ring's radius over the picture's half width
         private const int RADAR_RING_SEGMENTS = 64;          // Pieces in a ring at the edge; inner rings use fewer
-
-        /// <summary>Radar range label, "3 KM" or "4.1 KM" (with a space before the log tag); re-formatted only when it changes.</summary>
-        private string GetRadarRangeText()
-        {
-            bool log = radarScale == RadarScaleMode.Logarithmic;
-            long key = (long)Math.Round(radarRangeMeters / 100.0) * 2 + (log ? 1 : 0);
-            if (_ssRangeText == null || key != _ssRangeKey)
-            {
-                _ssRangeKey = key;
-                _ssRangeText = GvkRadarScale.FormatKm(radarRangeMeters) + (log ? " KM " : " KM");
-            }
-            return _ssRangeText;
-        }
 
         /// <summary>"SEEN 7.4 KM": your grid's largest working broadcast, re-formatted only when the shown value changes.</summary>
         private string GetSeenText()
@@ -2685,22 +2659,20 @@ namespace GVK.Navigation
         }
 
         /// <summary>
-        /// The inner range rings (the picture draws the edge one), at round distances for the range and view:
-        /// thin rotated rectangles round each ring, 1 px wide, about as faint as the picture's own lines.
+        /// The inner range rings (the picture draws the edge one), at equal round steps for the range: thin rotated
+        /// rectangles round each ring, 1 px wide, about as faint as the picture's own lines.
         /// </summary>
-        private void AddRadarRings(double cx, double cy, float radiusX, float radiusY, float aspect, double lineW, bool log)
+        private void AddRadarRings(double cx, double cy, float radiusX, float radiusY, float aspect, double lineW, bool expanded)
         {
-            if (_radarRingsRange != radarRangeMeters || _radarRingsLog != log)
+            if (_radarRingsRange != radarRangeMeters)
             {
                 _radarRingsRange = radarRangeMeters;
-                _radarRingsLog = log;
-                _radarRingCount = GvkRadarScale.GetRings(radarRangeMeters, log, _radarRings);
-                _radarRingText = GvkRadarScale.RingText(radarRangeMeters, log, _radarRings, _radarRingCount);
+                _radarRingCount = GvkRadarScale.GetRings(radarRangeMeters, _radarRings);
             }
             Color ringColor = WithAlpha(GvkUi.Accent, 0.30f);
             for (int r = 0; r < _radarRingCount - 1; r++)
             {
-                double f = GvkRadarScale.Normalize(_radarRings[r], radarRangeMeters, log);
+                double f = GvkRadarScale.Normalize(_radarRings[r], radarRangeMeters, expanded);
                 int seg = Math.Max(24, (int)(RADAR_RING_SEGMENTS * f));
                 double px = 0.0, py = radiusY * f;
                 for (int k = 1; k <= seg; k++)
@@ -2711,6 +2683,38 @@ namespace GVK.Navigation
                     px = x;
                     py = y;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Ring numbers, the edge's included, down the line behind the arrow where each ring crosses it, in the SEEN text's
+        /// size. A number that would touch the one outside it or the arrow is left off (GvkRadarScale.ShownNumbers). Laid
+        /// out again only when the range, view, text size or window changes; drawn before the markers, which stay on top.
+        /// </summary>
+        private void AddRingNumbers(double cx, double cy, float radiusX, float radiusY, float aspect, float arrowSize, float textScale,
+            Vector2 viewport, bool expanded)
+        {
+            int count = _radarRingCount;
+            if (count <= 0 || radiusY <= 0f || viewport.Y <= 0f) return;
+            long key = (((long)Math.Round(radarRangeMeters / 100.0) * 2 + (expanded ? 1 : 0)) * 100000 + (long)Math.Round(textScale * 10000f))
+                * 100000000L + (long)viewport.X * 10000 + (long)viewport.Y;
+            if (key != _ringNumKey)
+            {
+                _ringNumKey = key;
+                double minGap = 3.0 * Math.Max(1.0, Math.Round(viewport.Y / 1080.0)) * 2.0 / viewport.Y / radiusY; // Clear of both outlines
+                double halfHeight = GvkRadarScale.DigitHalfHeightHud(_ssMinimap.MeasureWidthHud("0", textScale), aspect) / radiusY;
+                for (int i = 0; i < count; i++)
+                {
+                    _ringNumbers[i] = GvkRadarScale.RingNumber(_radarRings[i]);
+                    _ringNumFractions[i] = GvkRadarScale.Normalize(_radarRings[i], radarRangeMeters, expanded);
+                }
+                _ringNumMask = GvkRadarScale.ShownNumbers(_ringNumFractions, count, halfHeight, arrowSize * 0.5 / radiusX, minGap);
+            }
+            for (int i = 0; i < count; i++)
+            {
+                if ((_ringNumMask & (1 << i)) == 0) continue;
+                _ssMinimap.AddText(_ringNumbers[i], cx, cy - _ringNumFractions[i] * radiusY, textScale, GvkUi.TextDim,
+                    MyGuiDrawAlignEnum.HORISONTAL_CENTER_AND_VERTICAL_CENTER, true);
             }
         }
 
@@ -4046,18 +4050,11 @@ namespace GVK.Navigation
                     double r;
                     if (double.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out r))
                     {
-                        SetRadarRange(Math.Round(r * 10.0) * 100.0, true); // To the nearest 100 m, 0.5 to 30 km, in the current view
+                        SetRadarRange(Math.Round(r * 10.0) * 100.0, true); // To the nearest 100 m, 1 to 30 km, in the current view
                         return;
                     }
                 }
                 CycleRadarRange(true);
-                return;
-            }
-
-            if (msg.Equals("/gvk log", StringComparison.OrdinalIgnoreCase))
-            {
-                sendToOthers = false;
-                ToggleRadarLogView();
                 return;
             }
 
@@ -4286,7 +4283,7 @@ namespace GVK.Navigation
             SetRadarRange(GvkRadarScale.NextPreset(radarRangeMeters), notify);
         }
 
-        /// <summary>Sets the radar's outer edge (0.5 to 30 km) in both views, saves, and redraws.</summary>
+        /// <summary>Sets the radar's outer edge (1 to 30 km) in both views, saves, and redraws.</summary>
         private void SetRadarRange(double meters, bool notify)
         {
             radarRangeMeters = GvkRadarScale.ClampRange(meters);
@@ -4297,18 +4294,18 @@ namespace GVK.Navigation
 
         private void NotifyRadarRange()
         {
-            string view = radarScale == RadarScaleMode.Logarithmic ? " (log view)" : string.Empty;
+            string view = radarScale == RadarScaleMode.Expanded ? " (Expanded Close Range)" : string.Empty;
             MyAPIGateway.Utilities.ShowNotification("[GVK NAV] Radar Range: " + GvkRadarScale.FormatKm(radarRangeMeters) + " km" + view, 2500, MyFontEnum.Green);
         }
 
-        /// <summary>Log view on or off (/gvk log, the settings row); the range stays the outer edge.</summary>
-        private void ToggleRadarLogView()
+        /// <summary>Expanded Close Range on or off (the settings row); the range stays the outer edge.</summary>
+        private void ToggleExpandedCloseRange()
         {
-            radarScale = radarScale == RadarScaleMode.Logarithmic ? RadarScaleMode.Linear : RadarScaleMode.Logarithmic;
+            radarScale = radarScale == RadarScaleMode.Expanded ? RadarScaleMode.Linear : RadarScaleMode.Expanded;
             _refreshMinimapNextFrame = true;
             SaveConfig();
-            bool on = radarScale == RadarScaleMode.Logarithmic;
-            MyAPIGateway.Utilities.ShowNotification("[GVK NAV] Radar Log View: " + (on ? "ON" : "OFF"), 2500, on ? MyFontEnum.Green : MyFontEnum.Red);
+            bool on = radarScale == RadarScaleMode.Expanded;
+            MyAPIGateway.Utilities.ShowNotification("[GVK NAV] Expanded Close Range: " + (on ? "ON" : "OFF"), 2500, on ? MyFontEnum.Green : MyFontEnum.Red);
         }
 
 
@@ -4702,7 +4699,7 @@ namespace GVK.Navigation
             showMinimap = true;
             radarScale = RadarScaleMode.Linear;
             radarRangeMeters = GvkRadarScale.DEFAULT_RANGE;
-            minimapScale = 1.0f;
+            minimapScale = GvkRadarScale.DEFAULT_SIZE;
             minimapOffsetX = 1.0;
             minimapOffsetY = 1.0;
 
@@ -4762,13 +4759,13 @@ namespace GVK.Navigation
         private void ShowAvionicsStatusCard()
         {
             string mStatus = showMinimap ? "ON" : "OFF";
-            string mRange = GvkRadarScale.FormatKm(radarRangeMeters) + "km" + (radarScale == RadarScaleMode.Logarithmic ? " Log" : string.Empty);
+            string mRange = GvkRadarScale.FormatKm(radarRangeMeters) + "km" + (radarScale == RadarScaleMode.Expanded ? " Expanded" : string.Empty);
             string cStatus = showCompass ? "ON" : "OFF";
             string zMode = zoneBarMode == ZoneBarMode.RadarDock ? "Radar Dock" : (zoneBarMode == ZoneBarMode.CompassDock ? "Compass Dock" : "Off");
             double hz = 60.0 / updateTickRate;
 
             MyAPIGateway.Utilities.ShowMessage("GVK", $"Radar [{mStatus} {mRange}] | Compass [{cStatus}] | Zone [{zMode}] | {hz:0.#}Hz");
-            MyAPIGateway.Utilities.ShowMessage("GVK", "Commands: /gvk settings, map, radar, range, log, compass, zone, gps, rate, reset.");
+            MyAPIGateway.Utilities.ShowMessage("GVK", "Commands: /gvk settings, map, radar, range, compass, zone, gps, rate, reset.");
         }
 
         private Vector3D? GetPlayerPosition()

@@ -3,22 +3,22 @@ using System;
 namespace GVK.Navigation
 {
     /// <summary>
-    /// The corner radar's range, rings and log curve. No game calls, so unit tests run it as it is.
+    /// The corner radar's range, rings, Expanded Close Range curve, ring numbers and size default. No game calls, so unit tests run it as it is.
     /// Distances are metres.
     /// </summary>
     public static class GvkRadarScale
     {
-        public const double MIN_RANGE = 500.0;
+        public const double MIN_RANGE = 1000.0; // 0.5 km until 2026-12-26 (owner)
         public const double MAX_RANGE = 30000.0;
         public const double RANGE_STEP = 500.0;
         public const double DEFAULT_RANGE = 3000.0;
         public const int MAX_RINGS = 4; // Outer edge included (owner, 2026-12-26)
 
+        public const float DEFAULT_SIZE = 1.5f; // Radar Size; 100% until 2026-12-26, when the owner found it too small
+        public const int SIZE_VERSION = 1;      // Configs saved before then are version 0
+
         private static readonly double[] ROUND_STEPS = { 250.0, 500.0, 1000.0, 2000.0, 2500.0, 5000.0, 10000.0 };
         private static readonly double[] OTHER_STEPS = { 1500.0, 3000.0, 4000.0, 6000.0, 7500.0 };
-        private static readonly double[] NICE_MANTISSAS = { 1.0, 2.0, 3.0, 5.0 };
-        // Log view at 30 km: 300 m (the knee), 1 km, 5 km; scaled to any range before rounding
-        private static readonly double[] LOG_RING_FRACTIONS = { 0.01, 0.0316227766, 0.177827941 };
         private static readonly double[] PRESETS = { 1500.0, 3000.0, 5000.0, 10000.0, 20000.0, 30000.0 };
 
         public static double ClampRange(double meters)
@@ -42,20 +42,29 @@ namespace GVK.Navigation
         }
 
         /// <summary>
-        /// A distance as a fraction of the radar radius: 0 at the centre, 1 at the range, more beyond it. Log view
-        /// keeps the 30 km curve's shape at every range: linear to range/100 at a third, then log10 to the edge.
+        /// Saved Radar Size: a config from before the 150% default still on 100% moves to it once; any other size,
+        /// or 100% picked since, stays. Out of range loads as the default.
         /// </summary>
-        public static double Normalize(double distance, double range, bool log)
+        public static float LoadSize(float saved, int savedVersion, float min, float max)
         {
-            if (!log) return distance / range;
-            double knee = range * 0.01;
-            if (distance <= knee) return distance / knee / 3.0;
-            return (1.0 + Math.Log10(distance / knee)) / 3.0;
+            if (!(saved >= min && saved <= max)) return DEFAULT_SIZE;
+            if (savedVersion < SIZE_VERSION && Math.Abs(saved - 1f) < 0.01f) return DEFAULT_SIZE;
+            return saved;
         }
 
         /// <summary>
-        /// The normal view's ring spacing, from steps of at least a quarter of the range: the first that divides the range
-        /// evenly from 0.25, 0.5, 1, 2, 2.5, 5, 10 km, then from 1.5, 3, 4, 6, 7.5 km; else the one fitting the most rings.
+        /// A distance as a fraction of the radar radius: 0 at the centre, 1 at the range, more beyond it. Expanded Close
+        /// Range is a square root, so near contacts spread out and equal rings close up toward the edge.
+        /// </summary>
+        public static double Normalize(double distance, double range, bool expanded)
+        {
+            if (!expanded) return distance / range;
+            return Math.Sqrt(Math.Max(0.0, distance) / range);
+        }
+
+        /// <summary>
+        /// Ring spacing, from steps of at least a quarter of the range: the first that divides the range evenly from
+        /// 0.25, 0.5, 1, 2, 2.5, 5, 10 km, then from 1.5, 3, 4, 6, 7.5 km; else the one fitting the most rings.
         /// </summary>
         public static double LinearStep(double range)
         {
@@ -107,54 +116,17 @@ namespace GVK.Navigation
 
         /// <summary>
         /// Ring distances, nearest first, into rings (length MAX_RINGS or more); the last is the range. Returns the count.
-        /// Normal view: every LinearStep, leaving out a ring under 3/4 of a step from the edge so none crowds it.
-        /// Log view: the 30 km rings scaled to the range and rounded to 1, 2, 3 or 5 times a power of ten.
+        /// Both views share them: every LinearStep, leaving out a ring under 3/4 of a step from the edge.
         /// </summary>
-        public static int GetRings(double range, bool log, double[] rings)
+        public static int GetRings(double range, double[] rings)
         {
+            double step = LinearStep(range);
+            int inner = InnerRingCount(range, step);
             int n = 0;
-            if (log)
-            {
-                double prev = 0.0;
-                for (int i = 0; i < LOG_RING_FRACTIONS.Length; i++)
-                {
-                    double v = RoundNice(range * LOG_RING_FRACTIONS[i]);
-                    if (v <= prev || v >= range) continue;
-                    rings[n++] = v;
-                    prev = v;
-                }
-            }
-            else
-            {
-                double step = LinearStep(range);
-                int inner = InnerRingCount(range, step);
-                for (int k = 1; k <= inner; k++)
-                    rings[n++] = k * step;
-            }
+            for (int k = 1; k <= inner; k++)
+                rings[n++] = k * step;
             rings[n++] = range;
             return n;
-        }
-
-        /// <summary>The nearest of 1, 2, 3 or 5 times a power of ten, by ratio.</summary>
-        public static double RoundNice(double v)
-        {
-            if (v <= 0.0) return 0.0;
-            double best = v, bestErr = double.MaxValue;
-            double p = Math.Pow(10.0, Math.Floor(Math.Log10(v)) - 1.0);
-            for (int e = 0; e < 3; e++, p *= 10.0)
-            {
-                for (int m = 0; m < NICE_MANTISSAS.Length; m++)
-                {
-                    double c = NICE_MANTISSAS[m] * p;
-                    double err = Math.Abs(Math.Log(v / c));
-                    if (err < bestErr - 1e-9)
-                    {
-                        best = c;
-                        bestErr = err;
-                    }
-                }
-            }
-            return best;
         }
 
         /// <summary>Kilometres to the nearest 0.1 without a trailing .0: "4.1", "30".</summary>
@@ -164,7 +136,7 @@ namespace GVK.Navigation
             return tenths % 10 == 0 ? (tenths / 10).ToString() : (tenths / 10) + "." + (tenths % 10);
         }
 
-        /// <summary>Kilometres to the nearest 0.01 without trailing zeros: "0.25", "0.3", "5".</summary>
+        /// <summary>Kilometres to the nearest 0.01 without trailing zeros: "0.25", "0.5", "5".</summary>
         private static string FormatKmFine(double meters)
         {
             long h = (long)Math.Round(meters / 10.0);
@@ -174,23 +146,37 @@ namespace GVK.Navigation
             return whole + "." + (frac < 10 ? "0" : "") + frac;
         }
 
-        /// <summary>The corner label for the rings: "RINGS 2 KM" (the spacing) or, in log view, "RINGS 0.3, 1, 5 KM".</summary>
-        public static string RingText(double range, bool log, double[] rings, int count)
+        /// <summary>A ring's number in km, without its unit: "0.25", "0.5", "10".</summary>
+        public static string RingNumber(double distance)
         {
-            if (!log)
+            return FormatKmFine(distance);
+        }
+
+        /// <summary>Half a digit's height in HUD Y units, from the width of "0": in the White font a digit is 19 units wide
+        /// and its capitals 22 tall.</summary>
+        public static double DigitHalfHeightHud(double zeroWidthHudX, double aspect)
+        {
+            return zeroWidthHudX * aspect * 11.0 / 19.0;
+        }
+
+        /// <summary>
+        /// The ring numbers to show, bit i for ring i (nearest first). They sit on the line behind the arrow where each
+        /// ring crosses it; lengths are radius units along that line (1 = the edge ring). The edge's number always shows;
+        /// going inward, a number that would come within minGap of the one outside it, or of the arrow, is left off.
+        /// </summary>
+        public static int ShownNumbers(double[] fractions, int count, double halfHeight, double arrowHalf, double minGap)
+        {
+            if (count <= 0) return 0;
+            int mask = 1 << (count - 1);
+            double outerEdge = fractions[count - 1] - halfHeight;
+            for (int i = count - 2; i >= 0; i--)
             {
-                double step = LinearStep(range);
-                return count < 2 ? string.Empty : step < 1000.0 ? "RINGS " + (long)Math.Round(step) + " M" : "RINGS " + FormatKmFine(step) + " KM";
+                double f = fractions[i];
+                if (outerEdge - (f + halfHeight) < minGap - 1e-9 || f - halfHeight - arrowHalf < minGap - 1e-9) continue;
+                mask |= 1 << i;
+                outerEdge = f - halfHeight;
             }
-            if (count < 2) return string.Empty;
-            bool meters = rings[count - 2] < 1000.0;
-            string text = "RINGS ";
-            for (int i = 0; i < count - 1; i++)
-            {
-                if (i > 0) text += ", ";
-                text += meters ? ((long)Math.Round(rings[i])).ToString() : FormatKmFine(rings[i]);
-            }
-            return text + (meters ? " M" : " KM");
+            return mask;
         }
 
         /// <summary>The header text for how far the player's grid can be seen: "SEEN 7.4 KM", "SEEN 400 M", "SEEN 0 KM".</summary>

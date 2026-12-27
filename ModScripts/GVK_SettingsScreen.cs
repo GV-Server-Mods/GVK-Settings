@@ -49,7 +49,7 @@ namespace GVK.Navigation
         private const int S_OPEN_MAP = 1, S_MINIMAP = 2, S_COMPASS = 3, S_ZONE_BAR = 4, S_PALETTE = 5;
         private const int S_MM_RANGE = 11, S_MM_SIZE = 12, S_MM_ZONE_LINES = 13, S_MM_FOV = 14;
         private const int S_MM_GPS = 15, S_MM_SIGNALS = 16, S_MM_OWN = 17, S_MM_KOTH = 18, S_MM_SNAP = 19;
-        private const int S_MM_X = 20, S_MM_Y = 21, S_MM_RESET = 22, S_MM_SITES = 23, S_MM_LOG = 24, S_MM_RANGE_KEY = 25;
+        private const int S_MM_X = 20, S_MM_Y = 21, S_MM_RESET = 22, S_MM_SITES = 23, S_MM_EXPANDED = 24, S_MM_RANGE_KEY = 25;
         private const int S_C_TAPE = 30, S_C_GPS = 31, S_C_SIGNALS = 32, S_C_OWN = 33, S_C_KOTH = 34, S_C_SIZE = 35;
         private const int S_C_SNAP = 36, S_C_X = 37, S_C_Y = 38, S_C_RESET = 39, S_C_SITES = 40;
         private const int S_MAP_OWN = 50, S_MAP_KOTH = 51, S_MAP_GPS_LABELS = 52, S_MAP_SIGNAL_LABELS = 53;
@@ -62,7 +62,7 @@ namespace GVK.Navigation
         private static readonly int[][] SETTINGS_ROWS =
         {
             new[] { S_OPEN_MAP, S_MINIMAP, S_COMPASS, S_ZONE_BAR, S_PALETTE },
-            new[] { S_MM_RANGE, S_MM_LOG, S_MM_RANGE_KEY, S_MM_SIZE, S_MM_ZONE_LINES, S_MM_FOV, S_MM_GPS, S_MM_SIGNALS, S_MM_OWN,
+            new[] { S_MM_RANGE, S_MM_EXPANDED, S_MM_RANGE_KEY, S_MM_SIZE, S_MM_ZONE_LINES, S_MM_FOV, S_MM_GPS, S_MM_SIGNALS, S_MM_OWN,
                     S_MM_KOTH, S_MM_SITES, S_MM_SNAP, S_MM_X, S_MM_Y, S_MM_RESET },
             new[] { S_C_TAPE, S_C_GPS, S_C_SIGNALS, S_C_OWN, S_C_KOTH, S_C_SITES, S_C_SIZE, S_C_SNAP, S_C_X, S_C_Y, S_C_RESET },
             new[] { S_MAP_OWN, S_MAP_KOTH, S_MAP_SITES, S_MAP_TERRITORY, S_MAP_ZONES, S_MAP_GPS_LABELS, S_MAP_SIGNAL_LABELS,
@@ -407,7 +407,7 @@ namespace GVK.Navigation
                 case S_C_TAPE: ToggleCompass(); break;
                 case S_ZONE_BAR: CycleZoneBarMode(); break;
                 case S_PALETTE: CycleColorPalette(); break;
-                case S_MM_LOG: ToggleRadarLogView(); break;
+                case S_MM_EXPANDED: ToggleExpandedCloseRange(); break;
                 case S_MM_SIZE: CycleMinimapScale(); break;
                 case S_MM_ZONE_LINES: ToggleRadarZoneLines(); break;
                 case S_MM_FOV: ToggleRadarFovLines(); break;
@@ -463,7 +463,7 @@ namespace GVK.Navigation
                 case S_ZONE_BAR: return "Zone Telemetry";
                 case S_PALETTE: return "Colors";
                 case S_MM_RANGE: return "Radar Range";
-                case S_MM_LOG: return "Log View";
+                case S_MM_EXPANDED: return "Expanded Close Range";
                 case S_MM_RANGE_KEY: return "Range Key (cycles the range)";
                 case S_MM_SIZE: return "Radar Size";
                 case S_MM_ZONE_LINES: return "Zone Direction Lines";
@@ -533,7 +533,7 @@ namespace GVK.Navigation
                     color = SET_CHOICE;
                     return GvkPalette.NAMES[GvkPalette.Current];
                 case S_MM_RANGE: return GvkRadarScale.FormatKm(radarRangeMeters) + " km";
-                case S_MM_LOG: return OnOff(radarScale == RadarScaleMode.Logarithmic, out color);
+                case S_MM_EXPANDED: return OnOff(radarScale == RadarScaleMode.Expanded, out color);
                 case S_MM_RANGE_KEY:
                     if (_settingsCapturing && _settingsCaptureRow == S_MM_RANGE_KEY) return "Press a key (Esc cancels)";
                     return rangeKeyLabel;
