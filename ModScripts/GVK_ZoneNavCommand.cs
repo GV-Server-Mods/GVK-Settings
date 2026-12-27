@@ -494,7 +494,9 @@ namespace GVK.Navigation
         private readonly double[] _ringNumFractions = new double[GvkRadarScale.MAX_RINGS];
         private int _ringNumMask; // GvkRadarScale.ShownNumbers
         private long _ringNumKey = long.MinValue; // Range, view, text size and window the ring numbers were laid out for
-        private double _ownSeenRadius = -1.0;      // Largest working broadcast on the player's grid, per scan; -1 on foot
+        private double _ownSeenRadius = -1.0;      // Largest working broadcast joined to the player's grid; -1 on foot
+        private IMyEntity _seenControlled;         // What the player controlled when SEEN was last worked out
+        private readonly List<IMyCubeGrid> _seenGroup = new List<IMyCubeGrid>();
         private long _ssSeenKey = long.MinValue;
         private string _ssSeenText;
         private float cachedHudBkOpacity = -1f;
@@ -797,6 +799,9 @@ namespace GVK.Navigation
                                     rangeKeyCtrl = cfg.RangeKeyCtrl;
                                     rangeKeyAlt = cfg.RangeKeyAlt;
                                 }
+                                // A map key already on \ keeps it; the range key is left unbound until set on the Radar tab
+                                if (rangeKey == mapKey && rangeKeyShift == mapKeyShift && rangeKeyCtrl == mapKeyCtrl && rangeKeyAlt == mapKeyAlt)
+                                    rangeKey = MyKeys.None;
                                 showMinimapGps = cfg.ShowMinimapGps;
                                 showMinimapSignals = cfg.ShowMinimapSignals;
                                 showMinimapOwnSignals = cfg.ShowMinimapOwnSignals;
@@ -946,7 +951,7 @@ namespace GVK.Navigation
             if (!MyAPIGateway.Gui.ChatEntryVisible && !MyAPIGateway.Gui.IsCursorVisible)
             {
                 if (IsMapKeyNewPress()) ToggleFullMap();
-                else if (IsRangeKeyNewPress()) CycleRadarRange(false); // The edge ring's number shows the new range
+                else if (showMinimap && IsRangeKeyNewPress()) CycleRadarRange(false); // The edge ring's number shows the new range
             }
 
             UpdateMapReopen();
@@ -969,6 +974,19 @@ namespace GVK.Navigation
             if (!hasCheckedDefaultGps)
             {
                 CheckAndPopulateDefaultGps();
+            }
+
+            // Into or out of a seat: SEEN at once instead of at the next scan
+            var controlledNow = MyAPIGateway.Session.ControlledObject?.Entity;
+            if (controlledNow != _seenControlled)
+            {
+                _seenControlled = controlledNow;
+                double seen = GetOwnSeenRadius(ControlledGrid(controlledNow));
+                if (seen != _ownSeenRadius)
+                {
+                    _ownSeenRadius = seen;
+                    _refreshMinimapNextFrame = true;
+                }
             }
 
             if (++tickCounter > 120000) tickCounter = 0; // LCM of all modulo values; prevents int.MaxValue wrap
@@ -1194,25 +1212,18 @@ namespace GVK.Navigation
             MyAPIGateway.Entities.GetEntities(entityBuffer, IsGridPredicate);
 
             var controlled = MyAPIGateway.Session.ControlledObject?.Entity;
-            var playerGrid = (controlled as IMyCubeBlock)?.CubeGrid ?? (controlled as IMyCubeGrid);
+            var playerGrid = ControlledGrid(controlled);
             long localPlayerId = MyAPIGateway.Session.Player?.IdentityId ?? 0;
             IMyFaction localFaction = localPlayerId != 0 ? MyAPIGateway.Session.Factions.TryGetPlayerFaction(localPlayerId) : null;
 
-            double ownSeen = 0.0;
             foreach (var ent in entityBuffer)
             {
                 var grid = ent as IMyCubeGrid;
                 if (grid == null || grid.MarkedForClose) continue;
 
-                // Own construct: no marker of its own, but its broadcasts are how far it can be seen (the radar's SEEN)
+                // Own construct: no marker of its own
                 if (playerGrid != null && (grid == playerGrid || grid.IsSameConstructAs(playerGrid)))
-                {
-                    blockBuffer.Clear();
-                    grid.GetBlocks(blockBuffer, IsBroadcastBlockPredicate);
-                    for (int bIdx = 0; bIdx < blockBuffer.Count; bIdx++)
-                        ownSeen = Math.Max(ownSeen, GetBroadcastRadius(blockBuffer[bIdx].FatBlock));
                     continue;
-                }
 
                 // Distance culling: vanilla max beacon/antenna is 50km + 10km grid bounding margin (60km).
                 // Skip extracting block buffers on distant pirate bases and derelicts that can never broadcast to player.
@@ -1330,7 +1341,8 @@ namespace GVK.Navigation
                     });
                 }
             }
-            _ownSeenRadius = playerGrid != null ? ownSeen : -1.0;
+            _ownSeenRadius = GetOwnSeenRadius(playerGrid);
+            _seenControlled = controlled;
 
             // 3. Known sites from the MES spawn groups, and the alliance territory rings
             AddKnownSiteWaypoints(playerPos);
@@ -2645,6 +2657,36 @@ namespace GVK.Navigation
 
         private const float RADAR_EDGE_RING = 235.5f / 256f; // RadarGrid.dds: its edge ring's radius over the picture's half width
         private const int RADAR_RING_SEGMENTS = 64;          // Pieces in a ring at the edge; inner rings use fewer
+
+        private static IMyCubeGrid ControlledGrid(IMyEntity controlled)
+        {
+            return (controlled as IMyCubeBlock)?.CubeGrid ?? (controlled as IMyCubeGrid);
+        }
+
+        /// <summary>
+        /// SEEN: the largest working broadcast on the controlled grid and every grid joined to it by rotor, connector or
+        /// landing gear, the group GV Beacon Signatures moves its signature within (GridLinkTypeEnum.Physical); -1 on foot.
+        /// </summary>
+        private double GetOwnSeenRadius(IMyCubeGrid playerGrid)
+        {
+            if (playerGrid == null) return -1.0;
+            _seenGroup.Clear();
+            MyAPIGateway.GridGroups.GetGroup(playerGrid, GridLinkTypeEnum.Physical, _seenGroup);
+            if (_seenGroup.Count == 0) _seenGroup.Add(playerGrid);
+            double seen = 0.0;
+            for (int g = 0; g < _seenGroup.Count; g++)
+            {
+                var grid = _seenGroup[g];
+                if (grid == null || grid.MarkedForClose) continue;
+                blockBuffer.Clear();
+                grid.GetBlocks(blockBuffer, IsBroadcastBlockPredicate);
+                for (int b = 0; b < blockBuffer.Count; b++)
+                    seen = Math.Max(seen, GetBroadcastRadius(blockBuffer[b].FatBlock));
+            }
+            blockBuffer.Clear();
+            _seenGroup.Clear();
+            return seen;
+        }
 
         /// <summary>"SEEN 7.4 KM": your grid's largest working broadcast, re-formatted only when the shown value changes.</summary>
         private string GetSeenText()
@@ -4426,18 +4468,24 @@ namespace GVK.Navigation
             MyAPIGateway.Utilities.ShowNotification("[GVK NAV] Satellite Map Key: " + mapKeyLabel, 2500, MyFontEnum.Green);
         }
 
+        /// <summary>A key as its keycap reads: the game names OemPlus "Plus" and OemPipe "Pipe" (MyKeysToString).</summary>
+        private static string KeyName(MyKeys key)
+        {
+            if (key == MyKeys.None) return "None";
+            string name = key == MyKeys.OemPlus ? "=" : key == MyKeys.OemPipe ? "\\" : MyAPIGateway.Input?.GetKeyName(key);
+            return string.IsNullOrEmpty(name) ? key.ToString() : name;
+        }
+
         private void UpdateMapKeyLabel()
         {
-            // The game names OemPlus "Plus"; its keycap reads = (with + above) on US and UK keyboards
-            string name = mapKey == MyKeys.OemPlus ? "=" : MyAPIGateway.Input?.GetKeyName(mapKey);
-            if (string.IsNullOrEmpty(name)) name = mapKey.ToString();
+            string name = KeyName(mapKey);
             mapKeyLabel = (mapKeyCtrl ? "Ctrl+" : "") + (mapKeyShift ? "Shift+" : "") + (mapKeyAlt ? "Alt+" : "") + name;
         }
 
         private bool IsRangeKeyNewPress()
         {
             var input = MyAPIGateway.Input;
-            return input.IsNewKeyPressed(rangeKey)
+            return rangeKey != MyKeys.None && input.IsNewKeyPressed(rangeKey)
                 && input.IsAnyShiftKeyPressed() == rangeKeyShift
                 && input.IsAnyCtrlKeyPressed() == rangeKeyCtrl
                 && input.IsAnyAltKeyPressed() == rangeKeyAlt;
@@ -4461,9 +4509,7 @@ namespace GVK.Navigation
 
         private void UpdateRangeKeyLabel()
         {
-            // The game names OemPipe "Pipe" (MyKeysToString); its keycap reads \ on US and UK keyboards
-            string name = rangeKey == MyKeys.OemPipe ? "\\" : rangeKey == MyKeys.OemPlus ? "=" : MyAPIGateway.Input?.GetKeyName(rangeKey);
-            if (string.IsNullOrEmpty(name)) name = rangeKey.ToString();
+            string name = KeyName(rangeKey);
             rangeKeyLabel = (rangeKeyCtrl ? "Ctrl+" : "") + (rangeKeyShift ? "Shift+" : "") + (rangeKeyAlt ? "Alt+" : "") + name;
         }
 
