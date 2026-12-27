@@ -10,8 +10,8 @@ using VRage.ModAPI;
 namespace GVK_UnownedPowerOff
 {
     // Keeps the power producers of unowned grids switched off (GVK-Settings#829). A mechanical group is unowned when no
-    // block on any of its grids has an owner, the way Block Restrictions and Ship Core judge it. Once someone owns it
-    // again it is left alone, so the new owner can switch its power back on.
+    // working block on any of its grids has an owner, the way Ship Core judges it (GetMajorityOwnerId). Once someone owns
+    // it, what this script switched off comes back on.
     // Event-driven: grids are re-judged only after an ownership, block or group change, and after a short delay so
     // spawners and pastes can set their owner first.
     [MySessionComponentDescriptor(MyUpdateOrder.AfterSimulation)]
@@ -26,7 +26,9 @@ namespace GVK_UnownedPowerOff
         private readonly HashSet<IMyCubeGrid> grids = new HashSet<IMyCubeGrid>();
         private readonly HashSet<IMyGridGroupData> groups = new HashSet<IMyGridGroupData>();
         private readonly Dictionary<IMyCubeGrid, int> pending = new Dictionary<IMyCubeGrid, int>();
-        private readonly Dictionary<IMyCubeGrid, List<IMyPowerProducer>> watched = new Dictionary<IMyCubeGrid, List<IMyPowerProducer>>();
+        private readonly Dictionary<IMyCubeGrid, HashSet<IMyPowerProducer>> watched = new Dictionary<IMyCubeGrid, HashSet<IMyPowerProducer>>();
+        private readonly HashSet<IMyPowerProducer> switchedOff = new HashSet<IMyPowerProducer>();   // by this script, to switch back on
+        private readonly List<IMyPowerProducer> returning = new List<IMyPowerProducer>();
         private readonly List<IMyCubeGrid> due = new List<IMyCubeGrid>();
         private readonly List<IMyCubeGrid> groupGrids = new List<IMyCubeGrid>();
         private readonly HashSet<IMyCubeGrid> judged = new HashSet<IMyCubeGrid>();
@@ -82,15 +84,18 @@ namespace GVK_UnownedPowerOff
             {
                 if (!grids.Contains(g)) continue;
                 if (unowned) Watch(g);
-                else Unwatch(g);
+                else
+                {
+                    Unwatch(g);
+                    SwitchBackOn(g);
+                }
             }
         }
 
         private void Watch(IMyCubeGrid grid)
         {
-            if (watched.ContainsKey(grid)) return;
-            var producers = new List<IMyPowerProducer>();
-            watched[grid] = producers;
+            HashSet<IMyPowerProducer> producers;
+            if (!watched.TryGetValue(grid, out producers)) watched[grid] = producers = new HashSet<IMyPowerProducer>();
             foreach (var block in ((MyCubeGrid)grid).GetFatBlocks())
             {
                 var p = block as IMyPowerProducer;
@@ -100,23 +105,44 @@ namespace GVK_UnownedPowerOff
 
         private void Unwatch(IMyCubeGrid grid)
         {
-            List<IMyPowerProducer> producers;
+            HashSet<IMyPowerProducer> producers;
             if (!watched.TryGetValue(grid, out producers)) return;
             foreach (var p in producers) p.EnabledChanged -= ProducerEnabledChanged;
             watched.Remove(grid);
         }
 
-        private void AddProducer(List<IMyPowerProducer> producers, IMyPowerProducer p)
+        private void SwitchBackOn(IMyCubeGrid grid)
         {
-            producers.Add(p);
+            if (switchedOff.Count == 0) return;
+            returning.Clear();
+            foreach (var p in switchedOff)
+                if (p.CubeGrid == grid) returning.Add(p);
+            foreach (var p in returning)
+            {
+                switchedOff.Remove(p);
+                if (!p.MarkedForClose) p.Enabled = true;
+            }
+        }
+
+        private void AddProducer(HashSet<IMyPowerProducer> producers, IMyPowerProducer p)
+        {
+            // An owned one here is unfinished or broken: it gives no power, and once it works the grid has an owner.
+            if (p.OwnerId != 0 || !producers.Add(p)) return;
             p.EnabledChanged += ProducerEnabledChanged;
-            if (p.Enabled) p.Enabled = false;
+            SwitchOff(p);
+        }
+
+        private void SwitchOff(IMyPowerProducer p)
+        {
+            if (!p.Enabled) return;
+            switchedOff.Add(p);
+            p.Enabled = false;
         }
 
         private void ProducerEnabledChanged(IMyTerminalBlock block)
         {
             var p = block as IMyPowerProducer;
-            if (p != null && p.Enabled && !p.MarkedForClose && watched.ContainsKey(p.CubeGrid)) p.Enabled = false;
+            if (p != null && !p.MarkedForClose && watched.ContainsKey(p.CubeGrid)) SwitchOff(p);
         }
 
         private void MarkPending(IMyCubeGrid grid, int delay)
@@ -129,11 +155,23 @@ namespace GVK_UnownedPowerOff
         private void EntityAdd(IMyEntity entity)
         {
             var grid = entity as IMyCubeGrid;
-            if (grid == null || grid.Physics == null || ((MyCubeGrid)grid).IsPreview || !grids.Add(grid)) return;
+            if (grid != null && grid.Physics != null && !((MyCubeGrid)grid).IsPreview) Track(grid, ADDED_DELAY);
+        }
+
+        private void Track(IMyCubeGrid grid, int delay)
+        {
+            if (!grids.Add(grid)) return;
             grid.OnBlockOwnershipChanged += OwnershipChanged;
             grid.OnBlockAdded += BlockAdded;
+            grid.OnGridSplit += GridSplit;
             grid.OnClose += GridClosed;
-            MarkPending(grid, ADDED_DELAY);
+            MarkPending(grid, delay);
+        }
+
+        // A split-off piece has no physics yet in EntityAdd. Only pieces of a switched-off grid are taken up here.
+        private void GridSplit(IMyCubeGrid grid, IMyCubeGrid piece)
+        {
+            if (watched.ContainsKey(grid)) Track(piece, CHANGED_DELAY);
         }
 
         private void GridClosed(IMyEntity entity)
@@ -142,8 +180,11 @@ namespace GVK_UnownedPowerOff
             if (grid == null) return;
             grid.OnBlockOwnershipChanged -= OwnershipChanged;
             grid.OnBlockAdded -= BlockAdded;
+            grid.OnGridSplit -= GridSplit;
             grid.OnClose -= GridClosed;
             Unwatch(grid);
+            // Blocks merged onto another grid stay listed: they come back on if that grid has an owner.
+            switchedOff.RemoveWhere(p => p.Closed || p.CubeGrid == grid);
             grids.Remove(grid);
             pending.Remove(grid);
         }
@@ -155,7 +196,7 @@ namespace GVK_UnownedPowerOff
 
         private void BlockAdded(IMySlimBlock slim)
         {
-            List<IMyPowerProducer> producers;
+            HashSet<IMyPowerProducer> producers;
             var p = slim.FatBlock as IMyPowerProducer;
             if (p != null && watched.TryGetValue(slim.CubeGrid, out producers)) AddProducer(producers, p);
             // A built or welded block can carry an owner, which BigOwners counts once it's functional.
