@@ -209,9 +209,9 @@ namespace GVK.Navigation
         /// <summary>
         /// A compass needle tip at a screen angle (radians clockwise from up): the distance of its base from the centre,
         /// in radii. It sits just outside the edge ring and steps out only to clear the heading mark at the top or the edge
-        /// number at the bottom, shortened where the card edge would cut it. Where it would touch SEEN, which reaches over
-        /// the ring's top left, it sits just inside the ring instead, still pointing outward; on 4:3 and 5:4 windows a long
-        /// SEEN can reach the ring itself, and there the needle keeps its outside spot.
+        /// number at the bottom, shortened where the card edge would cut it. Where it would touch the SIG readout, which reaches over
+        /// the ring's top left, it sits just inside the ring instead, still pointing outward; on 5:4 windows a long
+        /// readout can reach the ring itself, and there the needle keeps its outside spot.
         /// </summary>
         public static double PlaceNeedle(double angle, ref NeedleRoom room, out double length)
         {
@@ -263,12 +263,12 @@ namespace GVK.Navigation
             return mark || number;
         }
 
-        /// <summary>The header text for how far the player's grid can be seen: "SEEN 7.4 KM", "SEEN 400 M", "SEEN 0 KM".</summary>
+        /// <summary>The header text for how far the player's grid can be seen: "7.4 KM SIG", "400 M SIG", "0 KM SIG".</summary>
         public static string SeenText(double radius)
         {
-            if (radius < 5.0) return "SEEN 0 KM";
-            if (radius < 995.0) return "SEEN " + (long)(Math.Round(radius / 10.0) * 10.0) + " M";
-            return "SEEN " + FormatKm(radius) + " KM";
+            if (radius < 5.0) return "0 KM SIG";
+            if (radius < 995.0) return (long)(Math.Round(radius / 10.0) * 10.0) + " M SIG";
+            return FormatKm(radius) + " KM SIG";
         }
     }
 }

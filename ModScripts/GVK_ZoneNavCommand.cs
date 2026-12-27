@@ -2696,7 +2696,7 @@ namespace GVK.Navigation
             return seen;
         }
 
-        /// <summary>"SEEN 7.4 KM": your grid's largest working broadcast, re-formatted only when the shown value changes.</summary>
+        /// <summary>"7.4 KM SIG": your grid's largest working broadcast, re-formatted only when the shown value changes.</summary>
         private string GetSeenText()
         {
             long key = (long)Math.Round(_ownSeenRadius / 10.0);

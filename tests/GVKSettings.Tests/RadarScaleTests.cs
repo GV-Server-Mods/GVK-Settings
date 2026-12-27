@@ -145,7 +145,7 @@ namespace GVKSettings.Tests
             {
                 { '0', 19 }, { '1', 9 }, { '2', 19 }, { '3', 17 }, { '4', 19 }, { '5', 19 }, { '6', 19 }, { '7', 16 },
                 { '8', 19 }, { '9', 19 }, { '.', 9 }, { 'N', 21 }, { 'E', 18 }, { 'S', 21 }, { 'W', 31 },
-                { 'K', 17 }, { 'M', 26 }, { ' ', 8 },
+                { 'K', 17 }, { 'M', 26 }, { 'I', 8 }, { 'G', 20 }, { ' ', 8 },
             };
 
             readonly double arrowHalf, minGap, halfHeight, cardEdge;
@@ -170,7 +170,7 @@ namespace GVKSettings.Tests
                 needleGap = Math.Max(GvkRadarScale.NEEDLE_GAP, 2.0 / height / radiusY);
                 // SEEN's capitals, top left, at its longest likely text: 8.8 to 30.8 font units below its anchor
                 seenX0 = (-bgWidth * 0.5 + 0.012 * s) / radiusX;
-                seenX1 = seenX0 + Units("SEEN 12.5 KM") * unitHudX / radiusX;
+                seenX1 = seenX0 + Units("12.5 KM SIG") * unitHudX / radiusX;
                 double seenTop = cardEdge - 0.006 * s / radiusY;
                 seenY1 = seenTop - 8.8 * unitHudX / radiusX;
                 seenY0 = seenTop - 30.8 * unitHudX / radiusX;
@@ -207,8 +207,8 @@ namespace GVKSettings.Tests
                 if (x0 < -cardLeft - 1e-9 || x1 > cardRight + 1e-9 || y0 < -cardEdge - 1e-9 || y1 > cardEdge + 1e-9) return "off the card";
                 if (GvkRadarScale.NeedleTouchesSeen(ux, uy, d, length, ref room))
                 {
-                    // Only where a long SEEN reaches the ring itself (4:3, 5:4): inside the ring would touch it too
-                    if (aspect >= 1.55 || !GvkRadarScale.NeedleTouchesSeen(ux, uy, 1.0 - needleGap - GvkRadarScale.NEEDLE_LENGTH, GvkRadarScale.NEEDLE_LENGTH, ref room))
+                    // Only where a long SIG readout reaches the ring itself (5:4): inside the ring would touch it too
+                    if (aspect > 1.3 || !GvkRadarScale.NeedleTouchesSeen(ux, uy, 1.0 - needleGap - GvkRadarScale.NEEDLE_LENGTH, GvkRadarScale.NEEDLE_LENGTH, ref room))
                         return "touches SEEN";
                     SeenTouches++;
                 }
@@ -315,8 +315,8 @@ namespace GVKSettings.Tests
             Assert.Equal(0.0, screen.NeedlePush(30000.0, -Math.PI / 4.0, true), 9); // Top left, under SEEN
             Assert.Equal(0.0, screen.NeedlePush(30000.0, -Math.PI / 2.0, true), 9);
             Assert.Equal(0.0, screen.NeedlePush(30000.0, Math.PI * 0.75, true), 9);
-            Assert.True(screen.NeedlePush(30000.0, -0.35, true) < -GvkRadarScale.NEEDLE_LENGTH);         // Just left of the top, where SEEN reaches over the ring
-            Assert.Equal(0.0, screen.NeedlePush(30000.0, -0.35, false), 9);      // On foot, with no SEEN
+            Assert.True(screen.NeedlePush(30000.0, -0.42, true) < -GvkRadarScale.NEEDLE_LENGTH);         // Just left of the top, where SEEN reaches over the ring
+            Assert.Equal(0.0, screen.NeedlePush(30000.0, -0.42, false), 9);      // On foot, with no SEEN
         }
 
         [Theory]
@@ -380,11 +380,11 @@ namespace GVKSettings.Tests
         }
 
         [Theory]
-        [InlineData(7400.0, "SEEN 7.4 KM")]
-        [InlineData(50000.0, "SEEN 50 KM")]
-        [InlineData(400.0, "SEEN 400 M")]
-        [InlineData(996.0, "SEEN 1 KM")]
-        [InlineData(0.0, "SEEN 0 KM")]
+        [InlineData(7400.0, "7.4 KM SIG")]
+        [InlineData(50000.0, "50 KM SIG")]
+        [InlineData(400.0, "400 M SIG")]
+        [InlineData(996.0, "1 KM SIG")]
+        [InlineData(0.0, "0 KM SIG")]
         public void SeenTextShowsTheLargestBroadcast(double radius, string expected)
         {
             Assert.Equal(expected, GvkRadarScale.SeenText(radius));
