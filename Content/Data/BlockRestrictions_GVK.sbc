@@ -1811,7 +1811,7 @@
 					[AllowedForUnownedStaticOnly]false[/AllowedForUnownedStaticOnly]
 				[/DefaultSetting]
 				[DefaultSetting]
-					[Type]MyObjectBuilder_LargeMissileTurret/AutoCannonTurret_NPC[/Type]
+					[Type]MyObjectBuilder_LargeGatlingTurret/AutoCannonTurret_NPC[/Type]
 					[PlayerMaxCount]0[/PlayerMaxCount]
 					[GridMaxCount]0[/GridMaxCount]
 					[FactionMaxCount]0[/FactionMaxCount]
