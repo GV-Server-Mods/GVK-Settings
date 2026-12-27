@@ -49,7 +49,7 @@ namespace GVK.Navigation
         private const int S_OPEN_MAP = 1, S_MINIMAP = 2, S_COMPASS = 3, S_ZONE_BAR = 4, S_PALETTE = 5;
         private const int S_MM_RANGE = 11, S_MM_SIZE = 12, S_MM_ZONE_LINES = 13, S_MM_FOV = 14;
         private const int S_MM_GPS = 15, S_MM_SIGNALS = 16, S_MM_OWN = 17, S_MM_KOTH = 18, S_MM_SNAP = 19;
-        private const int S_MM_X = 20, S_MM_Y = 21, S_MM_RESET = 22, S_MM_SITES = 23;
+        private const int S_MM_X = 20, S_MM_Y = 21, S_MM_RESET = 22, S_MM_SITES = 23, S_MM_LOG = 24, S_MM_RANGE_KEY = 25;
         private const int S_C_TAPE = 30, S_C_GPS = 31, S_C_SIGNALS = 32, S_C_OWN = 33, S_C_KOTH = 34, S_C_SIZE = 35;
         private const int S_C_SNAP = 36, S_C_X = 37, S_C_Y = 38, S_C_RESET = 39, S_C_SITES = 40;
         private const int S_MAP_OWN = 50, S_MAP_KOTH = 51, S_MAP_GPS_LABELS = 52, S_MAP_SIGNAL_LABELS = 53;
@@ -62,14 +62,14 @@ namespace GVK.Navigation
         private static readonly int[][] SETTINGS_ROWS =
         {
             new[] { S_OPEN_MAP, S_MINIMAP, S_COMPASS, S_ZONE_BAR, S_PALETTE },
-            new[] { S_MM_RANGE, S_MM_SIZE, S_MM_ZONE_LINES, S_MM_FOV, S_MM_GPS, S_MM_SIGNALS, S_MM_OWN, S_MM_KOTH, S_MM_SITES,
-                    S_MM_SNAP, S_MM_X, S_MM_Y, S_MM_RESET },
+            new[] { S_MM_RANGE, S_MM_LOG, S_MM_RANGE_KEY, S_MM_SIZE, S_MM_ZONE_LINES, S_MM_FOV, S_MM_GPS, S_MM_SIGNALS, S_MM_OWN,
+                    S_MM_KOTH, S_MM_SITES, S_MM_SNAP, S_MM_X, S_MM_Y, S_MM_RESET },
             new[] { S_C_TAPE, S_C_GPS, S_C_SIGNALS, S_C_OWN, S_C_KOTH, S_C_SITES, S_C_SIZE, S_C_SNAP, S_C_X, S_C_Y, S_C_RESET },
             new[] { S_MAP_OWN, S_MAP_KOTH, S_MAP_SITES, S_MAP_TERRITORY, S_MAP_ZONES, S_MAP_GPS_LABELS, S_MAP_SIGNAL_LABELS,
                     S_MAP_STACK, S_MAP_KEY },
             new[] { S_RATE, S_DEFAULT_GPS, S_FACTORY_RESET },
         };
-        private const int SETTINGS_MAX_ROWS = 13; // The Radar tab, the longest (16 before the strategic minimap went, 2026-11-25)
+        private const int SETTINGS_MAX_ROWS = 15; // The Radar tab, the longest
 
         private static Color SET_ON => GvkPalette.SettingOn;
         private static Color SET_OFF => GvkPalette.SettingOff;
@@ -89,7 +89,8 @@ namespace GVK.Navigation
         private int _settingsDragRow;                // Slider row being dragged, 0 for none
         private double _settingsTrackMin;            // Slider track, HUD units, from the last build
         private double _settingsTrackMax;
-        private bool _settingsCapturing;             // Waiting for the new map key
+        private bool _settingsCapturing;             // Waiting for the new key for _settingsCaptureRow
+        private int _settingsCaptureRow;             // S_MAP_KEY or S_MM_RANGE_KEY
         private bool _settingsCaptureSkipFrame;      // The click that started the capture is not the key
         private bool _settingsResetArmed;            // Factory reset asks for a second click
         private bool _settingsReturnToMap;           // Opened from the map's Settings button; reopen the map on close
@@ -252,7 +253,7 @@ namespace GVK.Navigation
                     _settingsCapturing = false;
                     _settingsDirty = true;
                 }
-                else TryCaptureMapKey(input);
+                else TryCaptureKey(input);
             }
             else if (_settingsDragRow != 0)
             {
@@ -308,14 +309,33 @@ namespace GVK.Navigation
             DoSetting(hit);
         }
 
-        private static bool IsSettingsSlider(int id) => id == S_MM_X || id == S_MM_Y || id == S_C_X || id == S_C_Y;
+        private static bool IsSettingsSlider(int id) => id == S_MM_RANGE || id == S_MM_X || id == S_MM_Y || id == S_C_X || id == S_C_Y;
 
-        /// <summary>Moves the HUD element live while dragging; the config is saved once, on release.</summary>
+        /// <summary>A slider's value from -1 (left) to 1 (right).</summary>
+        private double GetSliderValue(int id)
+        {
+            if (id == S_MM_RANGE)
+                return (radarRangeMeters - GvkRadarScale.MIN_RANGE) / (GvkRadarScale.MAX_RANGE - GvkRadarScale.MIN_RANGE) * 2.0 - 1.0;
+            return id == S_MM_X ? minimapOffsetX : id == S_MM_Y ? minimapOffsetY : id == S_C_X ? compassOffsetX : compassOffsetY;
+        }
+
+        /// <summary>Moves the HUD element or changes the range live while dragging; the config is saved once, on release.</summary>
         private void DragSettingsSlider(double cursorX)
         {
             double span = _settingsTrackMax - _settingsTrackMin;
             if (span <= 0.0) return;
             double v = MathHelper.Clamp((cursorX - _settingsTrackMin) / span, 0.0, 1.0) * 2.0 - 1.0;
+            if (_settingsDragRow == S_MM_RANGE)
+            {
+                double meters = GvkRadarScale.SnapRange(GvkRadarScale.MIN_RANGE + (v + 1.0) * 0.5 * (GvkRadarScale.MAX_RANGE - GvkRadarScale.MIN_RANGE));
+                if (meters != radarRangeMeters)
+                {
+                    radarRangeMeters = meters;
+                    _refreshMinimapNextFrame = true;
+                    _settingsDirty = true;
+                }
+                return;
+            }
             switch (_settingsDragRow)
             {
                 case S_MM_X: minimapOffsetX = v; break;
@@ -341,11 +361,12 @@ namespace GVK.Navigation
             int row = _settingsDragRow;
             _settingsDragRow = 0;
             _settingsDirty = true;
-            if (row == S_MM_X || row == S_MM_Y) SetMinimapOffset(minimapOffsetX, minimapOffsetY);
+            if (row == S_MM_RANGE) SetRadarRange(radarRangeMeters, true);
+            else if (row == S_MM_X || row == S_MM_Y) SetMinimapOffset(minimapOffsetX, minimapOffsetY);
             else if (row == S_C_X || row == S_C_Y) SetCompassOffset(compassOffsetX, compassOffsetY);
         }
 
-        private void TryCaptureMapKey(VRage.ModAPI.IMyInput input)
+        private void TryCaptureKey(VRage.ModAPI.IMyInput input)
         {
             _settingsKeys.Clear();
             input.GetPressedKeys(_settingsKeys);
@@ -355,12 +376,15 @@ namespace GVK.Navigation
                 if (IsCaptureModifierOrMouse(key) || !input.IsNewKeyPressed(key)) continue;
                 _settingsCapturing = false;
                 _settingsDirty = true;
-                SetMapKey(key, input.IsAnyShiftKeyPressed(), input.IsAnyCtrlKeyPressed(), input.IsAnyAltKeyPressed());
+                if (_settingsCaptureRow == S_MM_RANGE_KEY)
+                    SetRangeKey(key, input.IsAnyShiftKeyPressed(), input.IsAnyCtrlKeyPressed(), input.IsAnyAltKeyPressed());
+                else
+                    SetMapKey(key, input.IsAnyShiftKeyPressed(), input.IsAnyCtrlKeyPressed(), input.IsAnyAltKeyPressed());
                 return;
             }
         }
 
-        /// <summary>Mouse buttons and modifier keys can't be the map key on their own; Esc cancels the capture.</summary>
+        /// <summary>Mouse buttons and modifier keys can't be a key binding on their own; Esc cancels the capture.</summary>
         private static bool IsCaptureModifierOrMouse(MyKeys key)
         {
             int k = (int)key;
@@ -383,7 +407,7 @@ namespace GVK.Navigation
                 case S_C_TAPE: ToggleCompass(); break;
                 case S_ZONE_BAR: CycleZoneBarMode(); break;
                 case S_PALETTE: CycleColorPalette(); break;
-                case S_MM_RANGE: CycleRadarRange(); break;
+                case S_MM_LOG: ToggleRadarLogView(); break;
                 case S_MM_SIZE: CycleMinimapScale(); break;
                 case S_MM_ZONE_LINES: ToggleRadarZoneLines(); break;
                 case S_MM_FOV: ToggleRadarFovLines(); break;
@@ -411,7 +435,9 @@ namespace GVK.Navigation
                 case S_MAP_SIGNAL_LABELS: ToggleMarkerFilter(ref showMapSignalLabels, "Map Signal Labels"); break;
                 case S_MAP_STACK: ToggleMarkerFilter(ref stackMapIcons, "Map Icon Stacking"); break;
                 case S_MAP_KEY:
+                case S_MM_RANGE_KEY:
                     _settingsCapturing = true;
+                    _settingsCaptureRow = id;
                     _settingsCaptureSkipFrame = true;
                     break;
                 case S_RATE: CycleUpdateTickRate(); break;
@@ -437,6 +463,8 @@ namespace GVK.Navigation
                 case S_ZONE_BAR: return "Zone Telemetry";
                 case S_PALETTE: return "Colors";
                 case S_MM_RANGE: return "Radar Range";
+                case S_MM_LOG: return "Log View";
+                case S_MM_RANGE_KEY: return "Range Key (cycles the range)";
                 case S_MM_SIZE: return "Radar Size";
                 case S_MM_ZONE_LINES: return "Zone Direction Lines";
                 case S_MM_FOV: return "Camera View Lines";
@@ -504,8 +532,11 @@ namespace GVK.Navigation
                 case S_PALETTE:
                     color = SET_CHOICE;
                     return GvkPalette.NAMES[GvkPalette.Current];
-                case S_MM_RANGE:
-                    return radarScale == RadarScaleMode.Logarithmic ? "30 km (log)" : (radarRangeMeters * 0.001).ToString("0.#") + " km";
+                case S_MM_RANGE: return GvkRadarScale.FormatKm(radarRangeMeters) + " km";
+                case S_MM_LOG: return OnOff(radarScale == RadarScaleMode.Logarithmic, out color);
+                case S_MM_RANGE_KEY:
+                    if (_settingsCapturing && _settingsCaptureRow == S_MM_RANGE_KEY) return "Press a key (Esc cancels)";
+                    return rangeKeyLabel;
                 case S_MM_SIZE: return (int)Math.Round(minimapScale * 100) + "%";
                 case S_MM_ZONE_LINES: return OnOff(showRadarZoneLines, out color);
                 case S_MM_FOV: return OnOff(showRadarFovLines, out color);
@@ -539,7 +570,7 @@ namespace GVK.Navigation
                 case S_MAP_SIGNAL_LABELS: return OnOff(showMapSignalLabels, out color);
                 case S_MAP_STACK: return OnOff(stackMapIcons, out color);
                 case S_MAP_KEY:
-                    if (_settingsCapturing) return "Press a key (Esc cancels)";
+                    if (_settingsCapturing && _settingsCaptureRow == S_MAP_KEY) return "Press a key (Esc cancels)";
                     return mapKeyLabel;
                 case S_RATE: return (60.0 / updateTickRate).ToString("0.#") + " Hz (" + updateTickRate + " ticks)";
                 case S_FACTORY_RESET:
@@ -633,7 +664,7 @@ namespace GVK.Navigation
 
                 if (IsSettingsSlider(id))
                 {
-                    double v = id == S_MM_X ? minimapOffsetX : id == S_MM_Y ? minimapOffsetY : id == S_C_X ? compassOffsetX : compassOffsetY;
+                    double v = GetSliderValue(id);
                     double knobX = _settingsTrackMin + (MathHelper.Clamp(v, -1.0, 1.0) + 1.0) * 0.5 * trackW;
                     _ssSettings.AddSprite(MATERIAL_SQUARE, _settingsTrackMin + trackW * 0.5, cy, trackW, 0.003 * aspect, GvkUi.Track);
                     _ssSettings.AddSprite(MATERIAL_SQUARE, (_settingsTrackMin + knobX) * 0.5, cy, knobX - _settingsTrackMin, 0.003 * aspect, SET_CHOICE);

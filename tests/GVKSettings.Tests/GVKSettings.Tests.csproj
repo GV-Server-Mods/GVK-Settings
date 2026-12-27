@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Offline tests: the mod's own scripts compiled in (linked, never copied) on .NET 9 against the
+    real game assemblies. Only game-free rules are linked so far (the radar maths, hub #918).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="$(SetkModRoot)ModScripts/GVK_RadarScale.cs" LinkBase="Mod" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+<Project>
+  <!-- SETestKit finds the game, references its assemblies and links the kit's test library.
+       This machine's kit path belongs in setk.local.props (not committed) or SETK_HOME. -->
+  <Import Project="$(MSBuildThisFileDirectory)setk.local.props" Condition="Exists('$(MSBuildThisFileDirectory)setk.local.props')" />
+  <PropertyGroup>
+    <SetkRoot Condition="'$(SetkRoot)' == ''">$(SETK_HOME)</SetkRoot>
+    <SetkRoot Condition="'$(SetkRoot)' == '' And Exists('$(MSBuildThisFileDirectory)../../SETestKit/testing/SETestKit.props')">$(MSBuildThisFileDirectory)../../SETestKit</SetkRoot>
+  </PropertyGroup>
+  <Import Project="$(SetkRoot)/testing/SETestKit.props" Condition="'$(SetkRoot)' != '' And Exists('$(SetkRoot)/testing/SETestKit.props')" />
+  <Target Name="SetkRequireKit" BeforeTargets="PrepareForBuild;ResolveAssemblyReferences;CoreCompile" Condition="'$(SetkRoot)' == '' Or !Exists('$(SetkRoot)/testing/SETestKit.props')">
+    <Error Text="SETestKit not found (looked in '$(SetkRoot)'). Run 'setk init --tests' to write tests/setk.local.props, or set SETK_HOME to your SETestKit folder." />
+  </Target>
+</Project>
