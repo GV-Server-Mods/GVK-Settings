@@ -804,7 +804,10 @@ namespace GVK.Navigation
                                 }
                                 // A map key already on \ keeps it; the range key is left unbound until set on the Radar tab
                                 if (rangeKey == mapKey && rangeKeyShift == mapKeyShift && rangeKeyCtrl == mapKeyCtrl && rangeKeyAlt == mapKeyAlt)
+                                {
                                     rangeKey = MyKeys.None;
+                                    rangeKeyShift = rangeKeyCtrl = rangeKeyAlt = false;
+                                }
                                 showMinimapGps = cfg.ShowMinimapGps;
                                 showMinimapSignals = cfg.ShowMinimapSignals;
                                 showMinimapOwnSignals = cfg.ShowMinimapOwnSignals;
@@ -2769,15 +2772,14 @@ namespace GVK.Navigation
 
         /// <summary>
         /// Compass needle tips outside the edge ring, red for north and white for south, going round as the view turns.
-        /// North is toward the planet's +Y pole, as on the compass ribbon. Drawn before the markers, which stay on top.
+        /// North is where the compass ribbon reads N. Drawn before the markers and SEEN, which stay on top.
         /// </summary>
         private void AddCompassNeedles(double cx, double cy, float radiusX, float radiusY, float bgWidth, float bgHeight, float s,
             float textScale, float viewportY, Vector3D upNormal, Vector3D fwdTangent, Vector3D rightTangent)
         {
             if (_radarRingCount <= 0 || radiusY <= 0f || viewportY <= 0f) return;
-            Vector3D north = Vector3D.Up - Vector3D.Dot(Vector3D.Up, upNormal) * upNormal;
-            if (north.LengthSquared() < 1e-6) return; // At a pole north has no direction
-            double northAngle = Math.Atan2(Vector3D.Dot(north, rightTangent), Vector3D.Dot(north, fwdTangent));
+            double northAngle;
+            if (!GvkRadarScale.NorthAngle(upNormal.Y, fwdTangent.Y, rightTangent.Y, out northAngle)) return; // At a pole north has no direction
             var room = new GvkRadarScale.NeedleRoom
             {
                 Gap = Math.Max(GvkRadarScale.NEEDLE_GAP, 2.0 / viewportY / radiusY), // At least 1 px

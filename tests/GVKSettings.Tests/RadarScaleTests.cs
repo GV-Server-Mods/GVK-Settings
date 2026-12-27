@@ -389,5 +389,51 @@ namespace GVKSettings.Tests
         {
             Assert.Equal(expected, GvkRadarScale.SeenText(radius));
         }
+
+        // North as UpdateCompassAndWaypoints works it out for the ribbon's N: Cross(Cross(side1, side2), side2).
+        [Theory]
+        [InlineData(62495.55, 28019.04, 37195.71)] // Crossroads Tower
+        [InlineData(40000.0, 60000.0, 20000.0)]    // Near the +Y pole
+        [InlineData(10000.0, 20000.0, 50000.0)]
+        public void NorthNeedlePointsWhereTheRibbonReadsN(double px, double py, double pz)
+        {
+            double[] centre = { 32768.0, 32768.0, 32768.0 };
+            double[] pos = { px, py, pz };
+            double[] up = Unit(Sub(pos, centre));
+            double[] side1 = Sub(new[] { centre[0], centre[1] + 30000.0, centre[2] }, pos);
+            double[] side2 = Sub(centre, pos);
+            double[] north = Unit(Cross(Cross(side1, side2), side2));
+            double[] east = Cross(north, up); // The ribbon reads E here (VRageMath azimuths, worked through by hand)
+
+            AssertNeedle(up, north, 0.0);
+            AssertNeedle(up, east, -90.0);
+            AssertNeedle(up, Neg(north), 180.0);
+            AssertNeedle(up, Neg(east), 90.0);
+        }
+
+        [Fact]
+        public void NorthNeedleHidesAtAPole()
+        {
+            Assert.False(GvkRadarScale.NorthAngle(1.0, 0.0, 0.0, out _));
+            Assert.False(GvkRadarScale.NorthAngle(-1.0, 0.0, 0.0, out _));
+        }
+
+        private static void AssertNeedle(double[] up, double[] forward, double expectedDegrees)
+        {
+            double[] right = Unit(Cross(forward, up)); // As GetRadarFrame builds it
+            Assert.True(GvkRadarScale.NorthAngle(up[1], forward[1], right[1], out double angle));
+            double diff = Math.IEEERemainder(angle * 180.0 / Math.PI - expectedDegrees, 360.0);
+            Assert.True(Math.Abs(diff) < 0.01, $"needle at {angle * 180.0 / Math.PI:F2} deg, ribbon wants {expectedDegrees}");
+        }
+
+        private static double[] Sub(double[] a, double[] b) => new[] { a[0] - b[0], a[1] - b[1], a[2] - b[2] };
+        private static double[] Neg(double[] a) => new[] { -a[0], -a[1], -a[2] };
+        private static double[] Cross(double[] a, double[] b) =>
+            new[] { a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0] };
+        private static double[] Unit(double[] a)
+        {
+            double len = Math.Sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
+            return new[] { a[0] / len, a[1] / len, a[2] / len };
+        }
     }
 }

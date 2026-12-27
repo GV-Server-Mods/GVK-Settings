@@ -185,6 +185,18 @@ namespace GVK.Navigation
         public const double MARK_HALF_WIDTH = 0.028; // RadarGrid.dds heading mark: columns 250-262, rows 6-18 of 512, ring radius 235.5
         public const double MARK_TOP = 1.062;
 
+        /// <summary>
+        /// The north needle's screen angle (radians clockwise from up) from the Y parts of the radar frame's unit vectors.
+        /// North is the planet's -Y pole, where the compass ribbon reads N and the map's top is. False at a pole.
+        /// </summary>
+        public static bool NorthAngle(double upY, double fwdY, double rightY, out double angle)
+        {
+            angle = 0.0;
+            if (1.0 - upY * upY < 1e-6) return false;
+            angle = Math.Atan2(-rightY, -fwdY); // -Y projected on the tangent plane, read in the forward and right axes
+            return true;
+        }
+
         /// <summary>What a compass needle tip stays inside or clear of, in radii from the radar centre, Y up.</summary>
         public struct NeedleRoom
         {
