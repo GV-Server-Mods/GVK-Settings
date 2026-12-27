@@ -5,12 +5,12 @@ covers:
   - Content/Data/BlockVariantGroups.sbc
   - Content/Data/BlockRestrictions_GVK.sbc
   - ModScripts/GVK_ArmorBalance.cs
-checked: 2026-12-21
+checked: 2026-12-27
 ---
 
 # GVK admin blockers (replacing SC Blockers)
 
-Status: **passed the NPC Dev world test and committed 2026-11-23** (GVK_Settings 543bed8, GVK_Derelicts 1f9b4b1; owner approved the plan the same day; choices under [Decisions](#decisions)). GVK_Settings published 2026-11-23 (tag `workshop-20261123-1744`); GVK_Derelicts not yet (owner). SC Blockers was removed from the NPC Dev world the same day (owner). Next: publish GVK_Derelicts on the owner's "go", and drop SC from the Steam collection. Build log: `Source/Blockers/build-log.md`. Started 2026-11-23, while the full-color icon batch (hub #766, [full-color-icons.md](full-color-icons.md)) was re-rendering SC Blockers' icon. Owner: the blocks "look like crap" and should become GVK's own, with better textures. The icon batch leaves SC Blockers out.
+Status: **passed the NPC Dev world test and committed 2026-11-23** (GVK_Settings 543bed8, GVK_Derelicts 1f9b4b1; owner approved the plan the same day; choices under [Decisions](#decisions)). GVK_Settings published 2026-11-23 (tag `workshop-20261123-1744`); GVK_Derelicts published 2026-11-29 (first tag with the migrated prefabs, `workshop-20261129-0008`; later `workshop-20261219-*`). SC Blockers was removed from the NPC Dev world on 2026-11-23 (owner) and is no longer in the Steam collection (checked 2026-12-27). Build log: `Source/Blockers/build-log.md`. Started 2026-11-23, while the full-color icon batch (hub #766, [full-color-icons.md](full-color-icons.md)) was re-rendering SC Blockers' icon. Owner: the blocks "look like crap" and should become GVK's own, with better textures. The icon batch leaves SC Blockers out.
 
 ## What SC Blockers is
 
@@ -86,7 +86,7 @@ They are unbreakable again, as SC meant: 0 % damage taken, no deformation. `GVK_
 
 1. Build GVK_Settings and GVK_Derelicts (done 2026-11-23). Test in the NPC Dev world: spawn the six KOTH prefabs and check the blockers are there, with their paint, skins and collision; check the icons in GVK Admin Blocks; check a non-admin player can't see them and an admin with creative tools can place them.
 2. Remove SC Blockers (2661300547) from the NPC Dev world's mod list (both `Sandbox.sbc` and `Sandbox_config.sbc`), reload, spawn the prefabs again and check nothing is missing.
-3. Publish GVK_Settings and GVK_Derelicts together (owner's "go"), remove SC Blockers from the S11 world and the Steam collection, and respawn the live KOTH grids, which still hold SC's blockers.
+3. GVK_Settings and GVK_Derelicts are published and SC Blockers is out of the Steam collection. Remove it from the S11 world and respawn the live KOTH grids, which still hold SC's blockers.
 4. Clean up: drop the disabled `BlockerCubeGroup` override and SC's seven Block Restrictions entries, drop the `ADMINKIT` and `BIGCHUNGUS` rows from CrunchEcon's `Prices.json` in gvk-server-config, update the wiki mod list and the Discord bot's mod list, and move SC Blockers out of the hub #766 icon table.
 
 ## Decisions
