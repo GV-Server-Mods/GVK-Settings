@@ -18,7 +18,7 @@ namespace GVKSettings.Tests
 
         static IEnumerable<double> SliderSteps()
         {
-            for (int i = 2; i <= 60; i++) yield return i * 0.5;
+            for (int i = 2; i <= 80; i++) yield return i * 0.5;
         }
 
         [Theory]
@@ -26,6 +26,7 @@ namespace GVKSettings.Tests
         [InlineData(8.0, new[] { 2.0, 4.0, 6.0, 8.0 })]
         [InlineData(20.0, new[] { 5.0, 10.0, 15.0, 20.0 })]
         [InlineData(30.0, new[] { 10.0, 20.0, 30.0 })]
+        [InlineData(40.0, new[] { 10.0, 20.0, 30.0, 40.0 })]
         [InlineData(1.5, new[] { 0.5, 1.0, 1.5 })]
         [InlineData(1.0, new[] { 0.25, 0.5, 0.75, 1.0 })]
         [InlineData(4.5, new[] { 1.5, 3.0, 4.5 })]
@@ -70,7 +71,7 @@ namespace GVKSettings.Tests
             Assert.NotNull(dir);
             var rows = System.IO.File.ReadAllLines(System.IO.Path.Combine(dir, "Docs", "design", "zone-nav-hud.md"))
                 .Select(l => l.Trim()).Where(l => l.StartsWith("| ") && char.IsDigit(l[2])).ToList();
-            Assert.Equal(59, rows.Count);
+            Assert.Equal(79, rows.Count);
             var screen = new Screen(1920, 1080, GvkRadarScale.DEFAULT_SIZE);
             foreach (string row in rows)
             {
@@ -114,6 +115,7 @@ namespace GVKSettings.Tests
         [InlineData(12.0, false, "3, 6, 9, 12")]
         [InlineData(20.0, false, "5, 10, 15, 20")]
         [InlineData(30.0, true, "10, 20, 30")]
+        [InlineData(40.0, false, "10, 20, 30, 40")]
         [InlineData(9.5, true, "2.5, 5, 9.5")]
         [InlineData(28.5, true, "7.5, 15, 28.5")]
         public void NumberedRingsAtTheDefaultSize(double km, bool expanded, string expected)
@@ -232,7 +234,7 @@ namespace GVKSettings.Tests
         [InlineData(500.0, 1000.0)]
         [InlineData(4100.0, 4000.0)]
         [InlineData(4300.0, 4500.0)]
-        [InlineData(99999.0, 30000.0)]
+        [InlineData(99999.0, 40000.0)]
         [InlineData(double.NaN, 3000.0)]
         public void SliderSnapsToHalfKilometresInsideTheLimits(double meters, double expected)
         {
@@ -244,12 +246,12 @@ namespace GVKSettings.Tests
         {
             double r = 1500.0;
             var seen = new List<double>();
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < 8; i++)
             {
                 r = GvkRadarScale.NextPreset(r);
                 seen.Add(r);
             }
-            Assert.Equal(new[] { 3000.0, 5000.0, 10000.0, 20000.0, 30000.0, 1500.0, 3000.0 }, seen);
+            Assert.Equal(new[] { 3000.0, 5000.0, 10000.0, 20000.0, 30000.0, 40000.0, 1500.0, 3000.0 }, seen);
             Assert.Equal(5000.0, GvkRadarScale.NextPreset(4500.0)); // From a slider value: the next preset up
         }
 

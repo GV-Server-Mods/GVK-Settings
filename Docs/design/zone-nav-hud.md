@@ -24,7 +24,7 @@ commands:
   - /gvk help: Status line and command list in chat (also plain /gvk)
   - /gvk map: Full-screen satellite map with GPS and signals (the map key, default =, does the same)
   - /gvk radar: Corner radar on or off
-  - /gvk range: Set the radar range (1 to 30 km), or cycle it (the range key, default `\`, does the same)
+  - /gvk range: Set the radar range (1 to 40 km), or cycle it (the range key, default `\`, does the same)
   - /gvk compass: Compass ribbon and bearing tape on or off
   - /gvk zone: Cycle the zone status bar (Compass dock, Radar dock, Off)
   - /gvk gps: Restore the default Kharak GPS waypoints
@@ -59,7 +59,7 @@ commands:
     - **Tactical Vector Radar**: Player-centered combat vector radar with:
       - **Camera-Facing Orientation & High-Visibility Player Reticle**: The radar aligns directly to your live camera view / line-of-sight in real time. Your heading is an enlarged **chevron in steady pale blue** (the Own colour halfway to white, the bright half of the old pulse; owner, 2026-12-26: stop the flashing, keep a colour that stands out) over a black backing. It points the way the seat or remote control you drive from faces, which is the way the movement keys push you (`MyShipController` turns input by the control block's facing), not the grid's pivot; on foot, your body. While you control a turret from a seat it keeps the seat's heading (the controlled block is then the turret, but a seated pilot is the cockpit's child, `MyCockpit.AttachPilot`); at a terminal on foot, your body. The satellite map's arrow uses the same heading (`GetPlayerHeadingForward`). Own-grid cockpit and antenna waypoints (< 30m) are automatically suppressed to keep the center reticle 100% clutter-free.
       - **Dynamic FOV View Cone ("V" Indicator)**: Two razor-thin tactical cyan HUD rays (`0.0008f`) radiate upward from the center crosshair out to the radar perimeter, forming an authentic avionics "V" frustum that precisely tracks your camera's active on-screen viewport. Dynamically widens and narrows in real time with your in-game Field of View and camera/sniper/turret zoom levels! Any contact inside the "V" is directly visible through your windshield/screen.
-      - **Range (hub #918, owner, 2026-12-26)**: a slider on the settings screen's Radar tab, 1 to 30 km in 0.5 km steps, sets the outer edge in both views (`GvkRadarScale`). The floor was 0.5 km until the owner raised it to 1 km the same day; a saved 0.5 km loads as 1 km. `/gvk range <km>` takes any value in those limits to the nearest 100 m. The **range key** (default `\`, OemPipe, free in the game's default bindings in `MySandboxGame`; `-` is the controls menu) and a bare `/gvk range` step through 1.5, 3, 5, 10, 20 and 30 km, from a slider value to the next stop up; the key adds no notification, since the edge ring's number shows the new range (a bare `/gvk range` notifies). The key is rebound on the Radar tab like the map key and can't be the map key's binding. Contacts beyond the range (up to 100 km) sit on the edge ring, dimmed.
+      - **Range (hub #918, owner, 2026-12-26)**: a slider on the settings screen's Radar tab, 1 to 40 km in 0.5 km steps, sets the outer edge in both views (`GvkRadarScale`). The owner raised the floor from 0.5 to 1 km and the top from 30 to 40 km the same day; a saved 0.5 km loads as 1 km. `/gvk range <km>` takes any value in those limits to the nearest 100 m. The **range key** (default `\`, OemPipe, free in the game's default bindings in `MySandboxGame`; `-` is the controls menu) and a bare `/gvk range` step through 1.5, 3, 5, 10, 20, 30 and 40 km, from a slider value to the next stop up; the key adds no notification, since the edge ring's number shows the new range (a bare `/gvk range` notifies). The key is rebound on the Radar tab like the map key and can't be the map key's binding. Contacts beyond the range (up to 100 km) sit on the edge ring, dimmed.
       - **Expanded Close Range**: an On/Off row on the Radar tab, saved as `RadarScale` (1 = on), the only other view. It spreads the middle of the radar out: a contact plots at the square root of its share of the range (a quarter of the range sits halfway out), so close contacts get room without the far ones bunching at the edge. A true log curve was tried and dropped (owner, 2026-12-26): equal rings crowd the edge on it. Nothing on the radar names the view; the ring numbers show it. The old `/gvk log` command is gone; the row is the switch.
       - **Range rings**: drawn in code, at most 4 including the edge, at equal round steps that follow the range, the same rings in both views (owner, 2026-12-26: "adjusting the rings in round increments too, not more than so many rings at a time in the radar regardless of linear or log"). `RadarGrid.dds` keeps its edge ring, crosshair, ticks and heading mark; its fixed inner rings (radius 78 and 157 of 256 px) were erased on 2026-12-26. Markers plot against the picture's edge ring (235.5 of 256 px), so a contact at the range sits on it. Each inner ring is a chain of 1 px rotated rectangles (24 to 64 per ring, about 110 sprites at most), Keen cyan at 30%, about as faint as the picture's own lines. The step is the first, of those at least a quarter of the range, that divides the range evenly: 0.25, 0.5, 1, 2, 2.5, 5 or 10 km first, then 1.5, 3, 4, 6 or 7.5 km. When none does, it is the step that fits the most rings, and a ring less than three quarters of a step inside the edge is left out so none crowds it (7 km: 2, 4, 7).
       - **Ring numbers**: each ring's distance in km, the edge's included, sits on the line behind your arrow where the ring crosses it, in the SEEN text's size and grey (owner's pick, concept 3 of the 2026-12-26 mockups). The edge number gives the range, so the corners carry no range or ring text. A number that would come within 3 px (6 px from 2160 lines up) of the number outside it, or of the arrow, is left off; the edge number always stays (`GvkRadarScale.ShownNumbers`). Numbers are laid out again only when the range, view, text size or window changes, and drawn before the contacts, which stay on top.
@@ -127,10 +127,30 @@ commands:
         | 29 | 7.5, 15, 22.5, 29 | 7.5, 15, 22.5, 29 | 7.5, 15, 22.5, 29 |
         | 29.5 | 7.5, 15, 22.5, 29.5 | 7.5, 15, 22.5, 29.5 | 7.5, 15, 22.5, 29.5 |
         | 30 | 10, 20, 30 | 10, 20, 30 | 10, 20, 30 |
+        | 30.5 | 10, 20, 30.5 | 10, 20, 30.5 | 10, 20, 30.5 |
+        | 31 | 10, 20, 31 | 10, 20, 31 | 10, 20, 31 |
+        | 31.5 | 10, 20, 31.5 | 10, 20, 31.5 | 10, 20, 31.5 |
+        | 32 | 10, 20, 32 | 10, 20, 32 | 10, 20, 32 |
+        | 32.5 | 10, 20, 32.5 | 10, 20, 32.5 | 10, 20, 32.5 |
+        | 33 | 10, 20, 33 | 10, 20, 33 | 10, 20, 33 |
+        | 33.5 | 10, 20, 33.5 | 10, 20, 33.5 | 10, 20, 33.5 |
+        | 34 | 10, 20, 34 | 10, 20, 34 | 10, 20, 34 |
+        | 34.5 | 10, 20, 34.5 | 10, 20, 34.5 | 10, 20, 34.5 |
+        | 35 | 10, 20, 35 | 10, 20, 35 | 10, 20, 35 |
+        | 35.5 | 10, 20, 35.5 | 10, 20, 35.5 | 10, 20, 35.5 |
+        | 36 | 10, 20, 36 | 10, 20, 36 | 10, 20, 36 |
+        | 36.5 | 10, 20, 36.5 | 10, 20, 36.5 | 10, 20, 36.5 |
+        | 37 | 10, 20, 37 | 10, 20, 37 | 10, 20, 37 |
+        | 37.5 | 10, 20, 30, 37.5 | 10, 20, 30, 37.5 | 10, 20, 37.5 |
+        | 38 | 10, 20, 30, 38 | 10, 20, 30, 38 | 10, 20, 38 |
+        | 38.5 | 10, 20, 30, 38.5 | 10, 20, 30, 38.5 | 10, 20, 30, 38.5 |
+        | 39 | 10, 20, 30, 39 | 10, 20, 30, 39 | 10, 20, 30, 39 |
+        | 39.5 | 10, 20, 30, 39.5 | 10, 20, 30, 39.5 | 10, 20, 30, 39.5 |
+        | 40 | 10, 20, 30, 40 | 10, 20, 30, 40 | 10, 20, 30, 40 |
 
         </details>
 
-        The table is what `GvkRadarScale` gives; a unit test (`tests/GVKSettings.Tests`, `DesignDocRingTableMatchesTheCode`) reads it and fails when the two differ. The tests also check the owner's examples (3 km: 1, 2, 3; 8 km: 2, 4, 6, 8; 12 km: 3, 6, 9, 12; 20 km: 5, 10, 15, 20; 30 km: 10, 20, 30), at most 4 rings with the edge last at every slider step, and that at every step in both views, at seven window sizes from 1280×1024 to 3840×2160 and every Radar Size, the shown numbers clear each other and the arrow and the edge number stays on the card.
+        The table is what `GvkRadarScale` gives; a unit test (`tests/GVKSettings.Tests`, `DesignDocRingTableMatchesTheCode`) reads it and fails when the two differ. The tests also check the owner's examples (3 km: 1, 2, 3; 8 km: 2, 4, 6, 8; 12 km: 3, 6, 9, 12; 20 km: 5, 10, 15, 20; 30 km: 10, 20, 30; 40 km: 10, 20, 30, 40), at most 4 rings with the edge last at every slider step, and that at every step in both views, at seven window sizes from 1280×1024 to 3840×2160 and every Radar Size, the shown numbers clear each other and the arrow and the edge number stays on the card.
         - Broadcast radio contacts (beacons and antennas) dynamically update their tactical icons based on true spherical planetary elevation relative to your vehicle (comparing radial altitude from Pertam's core, preventing planetary curvature from incorrectly flagging distant airborne contacts as 'below'):
           - **Upward Arrow** (`signal_up`): Target is $> 200\text{ m}$ above you.
           - **Equal Icon** (`signal_level`): Target is within $\pm 200\text{ m}$ altitude of you.
@@ -151,7 +171,7 @@ commands:
       - `/gvk settings` - Open the settings screen
       - `/gvk map` - Open the satellite map (same as the map key, default `=`)
       - `/gvk radar` - Toggle the corner radar
-      - `/gvk range [km]` - Radar range, 1 to 30 km (without a number: the next of 1.5, 3, 5, 10, 20, 30 km, as the range key does)
+      - `/gvk range [km]` - Radar range, 1 to 40 km (without a number: the next of 1.5, 3, 5, 10, 20, 30, 40 km, as the range key does)
       - `/gvk compass` - Toggle Compass ribbon
       - `/gvk zone` - Cycle Zone telemetry dock (Radar / Compass / Off)
       - `/gvk gps` - Restore the default Kharak GPS points

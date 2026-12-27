@@ -4050,7 +4050,7 @@ namespace GVK.Navigation
                     double r;
                     if (double.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out r))
                     {
-                        SetRadarRange(Math.Round(r * 10.0) * 100.0, true); // To the nearest 100 m, 1 to 30 km, in the current view
+                        SetRadarRange(Math.Round(r * 10.0) * 100.0, true); // To the nearest 100 m, 1 to 40 km, in the current view
                         return;
                     }
                 }
@@ -4277,13 +4277,13 @@ namespace GVK.Navigation
             MyAPIGateway.Utilities.ShowNotification("[GVK NAV] Radar Position reset to Top-Right (1.0, 1.0)", 2500, MyFontEnum.Green);
         }
 
-        /// <summary>The range key and a bare /gvk range: 1.5, 3, 5, 10, 20, 30 km, then round again, in the current view.</summary>
+        /// <summary>The range key and a bare /gvk range: 1.5, 3, 5, 10, 20, 30, 40 km, then round again, in the current view.</summary>
         private void CycleRadarRange(bool notify)
         {
             SetRadarRange(GvkRadarScale.NextPreset(radarRangeMeters), notify);
         }
 
-        /// <summary>Sets the radar's outer edge (1 to 30 km) in both views, saves, and redraws.</summary>
+        /// <summary>Sets the radar's outer edge (1 to 40 km) in both views, saves, and redraws.</summary>
         private void SetRadarRange(double meters, bool notify)
         {
             radarRangeMeters = GvkRadarScale.ClampRange(meters);

@@ -38,7 +38,7 @@ Player chat commands from this mod (all start with `/gvk`; the in-game `/gvk hel
 | `/gvk help` | Status line and command list in chat (also plain /gvk) |
 | `/gvk map` | Full-screen satellite map with GPS and signals (the map key, default =, does the same) |
 | `/gvk radar` | Corner radar on or off |
-| `/gvk range` | Set the radar range (1 to 30 km), or cycle it (the range key, default `\`, does the same) |
+| `/gvk range` | Set the radar range (1 to 40 km), or cycle it (the range key, default `\`, does the same) |
 | `/gvk compass` | Compass ribbon and bearing tape on or off |
 | `/gvk zone` | Cycle the zone status bar (Compass dock, Radar dock, Off) |
 | `/gvk gps` | Restore the default Kharak GPS waypoints |

@@ -9,7 +9,7 @@ namespace GVK.Navigation
     public static class GvkRadarScale
     {
         public const double MIN_RANGE = 1000.0; // 0.5 km until 2026-12-26 (owner)
-        public const double MAX_RANGE = 30000.0;
+        public const double MAX_RANGE = 40000.0; // 30 km until 2026-12-26 (owner)
         public const double RANGE_STEP = 500.0;
         public const double DEFAULT_RANGE = 3000.0;
         public const int MAX_RINGS = 4; // Outer edge included (owner, 2026-12-26)
@@ -19,7 +19,7 @@ namespace GVK.Navigation
 
         private static readonly double[] ROUND_STEPS = { 250.0, 500.0, 1000.0, 2000.0, 2500.0, 5000.0, 10000.0 };
         private static readonly double[] OTHER_STEPS = { 1500.0, 3000.0, 4000.0, 6000.0, 7500.0 };
-        private static readonly double[] PRESETS = { 1500.0, 3000.0, 5000.0, 10000.0, 20000.0, 30000.0 };
+        private static readonly double[] PRESETS = { 1500.0, 3000.0, 5000.0, 10000.0, 20000.0, 30000.0, 40000.0 };
 
         public static double ClampRange(double meters)
         {
