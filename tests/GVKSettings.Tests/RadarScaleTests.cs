@@ -435,5 +435,71 @@ namespace GVKSettings.Tests
             double len = Math.Sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]);
             return new[] { a[0] / len, a[1] / len, a[2] / len };
         }
+
+        [Theory]
+        [InlineData(7400.0, 10000.0, false, 0.74)]
+        [InlineData(7400.0, 10000.0, true, 0.8602325267)]
+        [InlineData(7400.0, 30000.0, false, 0.2466666667)]
+        [InlineData(400.0, 10000.0, true, 0.2)]
+        [InlineData(5000.0, 5000.0, false, 1.0)]   // At the range: on the edge ring
+        [InlineData(5.0, 5000.0, false, 0.001)]
+        [InlineData(20000.0, 5000.0, false, -1.0)] // Past the range: hidden
+        [InlineData(5000.5, 5000.0, true, -1.0)]
+        [InlineData(0.0, 5000.0, false, -1.0)]     // Nothing broadcasting
+        [InlineData(4.9, 5000.0, false, -1.0)]
+        [InlineData(-1.0, 5000.0, false, -1.0)]    // On foot
+        [InlineData(double.NaN, 5000.0, false, -1.0)]
+        public void SignalRingSitsAtTheSignalAndHidesPastTheRange(double signal, double range, bool expanded, double expected)
+        {
+            Assert.Equal(expected, GvkRadarScale.SignalRingFraction(signal, range, expanded), 9);
+        }
+
+        [Fact]
+        public void SignalRingDotsAreTwoPixelsSixApartAtTheDefaultSize()
+        {
+            const double pxPerHudX = 1920.0 / 2.0;
+            float s = GvkRadarScale.DEFAULT_SIZE;
+            Assert.Equal(2.0, GvkRadarScale.SIGNAL_DOT * s * pxPerHudX, 1);
+            Assert.Equal(6.0, GvkRadarScale.SIGNAL_DOT_SPACING * s * pxPerHudX, 1);
+
+            // The edge ring at 150% on 1080p has a 98 px radius: about 100 dots, as in the mock-up
+            double radiusX = 0.312 * s * 0.5 * (1920.0 / 1080.0) * 0.95 * 0.5 * (235.5 / 256.0) / (1920.0 / 1080.0);
+            int rim = GvkRadarScale.RingDotCount(2.0 * Math.PI * radiusX, GvkRadarScale.SIGNAL_DOT_SPACING * s);
+            Assert.InRange(rim, 95, 110);
+            Assert.Equal(GvkRadarScale.SIGNAL_MIN_DOTS, GvkRadarScale.RingDotCount(0.001, GvkRadarScale.SIGNAL_DOT_SPACING * s));
+            Assert.Equal(0, GvkRadarScale.RingDotCount(0.0, 0.006));
+        }
+
+        // The map ring is a circle on the ground round your ground point, the signal away along the ground, not where a
+        // sphere round you meets sea level (which shrinks or vanishes as you climb).
+        [Theory]
+        [InlineData(62495.55, 28019.04, 37195.71, 7400.0)] // Crossroads Tower
+        [InlineData(62495.55, 28019.04, 37195.71, 400.0)]
+        [InlineData(10000.0, 20000.0, 50000.0, 20000.0)]
+        [InlineData(33000.0, 64000.0, 33500.0, 50000.0)]   // Near the +Y pole, where the basis is built from X
+        public void MapSignalRingIsTheSignalAwayAlongTheGround(double px, double py, double pz, double signal)
+        {
+            const double planetRadius = 30000.0;
+            double[] up = Unit(new[] { px - 32768.0, py - 32768.0, pz - 32768.0 });
+            double angle = signal / planetRadius;
+            const int count = 360;
+            double[] prev = null;
+            double step = -1.0;
+            for (int i = 0; i < count; i++)
+            {
+                GvkRadarScale.GroundRingPoint(up[0], up[1], up[2], angle, i, count, out double x, out double y, out double z);
+                double[] p = { x, y, z };
+                Assert.Equal(1.0, Math.Sqrt(x * x + y * y + z * z), 9);
+                double ground = Math.Acos(Math.Max(-1.0, Math.Min(1.0, x * up[0] + y * up[1] + z * up[2]))) * planetRadius;
+                Assert.Equal(signal, ground, 3);
+                if (prev != null)
+                {
+                    double chord = Math.Sqrt(Sub(p, prev).Sum(c => c * c));
+                    if (step < 0.0) step = chord;
+                    Assert.Equal(step, chord, 9); // Evenly round the circle
+                }
+                prev = p;
+            }
+        }
     }
 }

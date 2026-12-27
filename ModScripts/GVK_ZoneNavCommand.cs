@@ -505,6 +505,13 @@ namespace GVK.Navigation
         private float cachedHudBkOpacity = -1f;
         private bool showRadarZoneLines = true;
         private bool showRadarFovLines = true;
+        private bool showSignalRing = true;                // Dotted ring at your signal radius, on the radar and the map
+        private readonly List<Vector2> _signalRingUV = new List<Vector2>();
+        private double _signalRingRadius = -1.0;           // What _signalRingUV was built for
+        private Vector3D _signalRingPos;
+        private const double SIGNAL_RING_MOVE_M = 25.0;    // The map ring is built again once you move this far
+        private const double MAP_SIGNAL_DOT = 0.0025;      // Map dot, HUD X: 2.4 px on 1080p, as the KOTH ring dots
+        private const double MAP_SIGNAL_DOT_SPACING = 0.00625; // 6 px on 1080p
 
 
         private struct HudPreset
@@ -591,6 +598,7 @@ namespace GVK.Navigation
             public int UpdateTickRate { get; set; } = 5;
             public bool ShowRadarZoneLines { get; set; } = true;
             public bool ShowRadarFovLines { get; set; } = true;
+            public bool ShowSignalRing { get; set; } = true;
             // UseScreenApi (the old /gvk ss switch) is gone; XmlSerializer skips it in older config files
 
             public ZoneNavConfig() { }
@@ -824,6 +832,7 @@ namespace GVK.Navigation
                                 updateTickRate = (cfg.UpdateTickRate >= 1 && cfg.UpdateTickRate <= 60) ? cfg.UpdateTickRate : 5;
                                 showRadarZoneLines = cfg.ShowRadarZoneLines;
                                 showRadarFovLines = cfg.ShowRadarFovLines;
+                                showSignalRing = cfg.ShowSignalRing;
                                 minimapOffsetX = MathHelper.Clamp(cfg.MinimapOffsetX, -1.0, 1.0);
                                 minimapOffsetY = MathHelper.Clamp(cfg.MinimapOffsetY, -1.0, 1.0);
                                 compassOffsetX = MathHelper.Clamp(cfg.CompassOffsetX, -1.0, 1.0);
@@ -892,7 +901,8 @@ namespace GVK.Navigation
                     ZoneBarMode = (int)zoneBarMode,
                     UpdateTickRate = updateTickRate,
                     ShowRadarZoneLines = showRadarZoneLines,
-                    ShowRadarFovLines = showRadarFovLines
+                    ShowRadarFovLines = showRadarFovLines,
+                    ShowSignalRing = showSignalRing
                 };
 
                 string xml = MyAPIGateway.Utilities.SerializeToXML(cfg);
@@ -2621,7 +2631,8 @@ namespace GVK.Navigation
                 }
             }
 
-            // Ring numbers (the edge's gives the range), then how far your grid can be seen, top left
+            // Your signal ring, then the ring numbers over it (the edge's gives the range), then how far your grid can be seen, top left
+            AddSignalRing(cx, cy, radiusX, radiusY, aspect, s, expanded);
             float textScale = GetScreenSpaceTextScale(camera.ViewportSize);
             float labelScale = 0.46f * s * textScale;
             AddRingNumbers(cx, cy, radiusX, radiusY, aspect, arrowSize, labelScale, camera.ViewportSize, expanded);
@@ -2735,6 +2746,29 @@ namespace GVK.Navigation
                 }
             }
         }
+
+        /// <summary>
+        /// A dotted ring in the readout's grey at your signal radius, with no label: contacts inside it are in reach of
+        /// your broadcast. Hidden on foot, with nothing broadcasting, or past the range. Drawn under the ring numbers.
+        /// </summary>
+        private void AddSignalRing(double cx, double cy, float radiusX, float radiusY, float aspect, float s, bool expanded)
+        {
+            if (!showSignalRing) return;
+            double f = GvkRadarScale.SignalRingFraction(_ownSeenRadius, radarRangeMeters, expanded);
+            if (f < 0.0) return;
+            int count = GvkRadarScale.RingDotCount(2.0 * Math.PI * radiusX * f, GvkRadarScale.SIGNAL_DOT_SPACING * s);
+            double dot = GvkRadarScale.SIGNAL_DOT * s;
+            double edge = dot * GvkRadarScale.SIGNAL_DOT_EDGE;
+            for (int i = 0; i < count; i++)
+            {
+                double a = 2.0 * Math.PI * i / count;
+                double x = cx + Math.Sin(a) * radiusX * f, y = cy + Math.Cos(a) * radiusY * f;
+                _ssMinimap.AddSprite(MATERIAL_SQUARE, x, y, edge, edge * aspect, SIGNAL_DOT_EDGE_COLOR);
+                _ssMinimap.AddSprite(MATERIAL_SQUARE, x, y, dot, dot * aspect, GvkUi.TextDim);
+            }
+        }
+
+        private static readonly Color SIGNAL_DOT_EDGE_COLOR = new Color(0, 0, 0, 200);
 
         /// <summary>
         /// Ring numbers, the edge's included, down the line behind the arrow where each ring crosses it, in the SEEN text's
@@ -3101,6 +3135,7 @@ namespace GVK.Navigation
                 AddTerritoryLines(_ssMap, 0.0, 0.0, mapW, mapH, viewU, viewV, frameW * 0.5, frameH * 0.5, aspect,
                     ZONE_MAP_LINE_W, ZONE_MAP_MIN_SEG);
             AddSsKothRings(mapW, mapH, viewU, viewV, aspect);
+            AddMapSignalRing(mapW, mapH, viewU, viewV, frameW * 0.5, frameH * 0.5, aspect);
             _ssMap.EndClip();
 
             // Unlabelled markers first, then label stacks on top
@@ -3318,6 +3353,78 @@ namespace GVK.Navigation
                     _ssMap.AddSprite(MATERIAL_SQUARE, center.X + KOTH_RING_COS[i] * radius, center.Y + KOTH_RING_SIN[i] * radius * aspect,
                         0.0025f, 0.0025f * aspect, color);
                 }
+            }
+        }
+
+        /// <summary>
+        /// The signal ring on the map: a ground circle round your ground point with the signal as its radius, put through
+        /// WorldToMapUV like the territory rings, so it takes the map's stretch. Built again when the signal changes or you
+        /// move SIGNAL_RING_MOVE_M; drawn as dots spaced evenly on screen.
+        /// </summary>
+        private void AddMapSignalRing(float mapW, float mapH, double viewU, double viewV, double halfW, double halfH, float aspect)
+        {
+            if (!showSignalRing || !(_ownSeenRadius >= GvkRadarScale.MIN_SIGNAL)) return;
+            if (_ownSeenRadius != _signalRingRadius || Vector3D.DistanceSquared(_mapPlayerPos, _signalRingPos) > SIGNAL_RING_MOVE_M * SIGNAL_RING_MOVE_M)
+                BuildMapSignalRing(_mapPlayerPos, _ownSeenRadius);
+            AddMapDots(_ssMap, _signalRingUV, mapW, mapH, viewU, viewV, halfW, halfH, aspect, MAP_SIGNAL_DOT, MAP_SIGNAL_DOT_SPACING, GvkUi.TextDim);
+        }
+
+        private void BuildMapSignalRing(Vector3D playerPos, double radius)
+        {
+            _signalRingRadius = radius;
+            _signalRingPos = playerPos;
+            _signalRingUV.Clear();
+            Vector3D up = playerPos - PLANET_CENTER;
+            double d = up.Length();
+            double angle = radius / PLANET_RADIUS;
+            if (d < 1.0 || angle >= Math.PI) return;
+            up /= d;
+            int count = MathHelper.Clamp((int)(2.0 * Math.PI * PLANET_RADIUS * Math.Sin(angle) / TERRITORY_POINT_SPACING_M),
+                TERRITORY_MIN_POINTS, TERRITORY_MAX_POINTS);
+            for (int i = 0; i < count; i++)
+            {
+                double x, y, z;
+                GvkRadarScale.GroundRingPoint(up.X, up.Y, up.Z, angle, i, count, out x, out y, out z);
+                _signalRingUV.Add(WorldToMapUV(PLANET_CENTER + new Vector3D(x, y, z) * PLANET_RADIUS));
+            }
+        }
+
+        /// <summary>
+        /// Dots spacing apart along a ring on a map drawn w x h with map UV (viewU, viewV) at the frame centre, each on a
+        /// darker square. Dots outside halfW x halfH are left out; none are drawn across the wrap seam.
+        /// </summary>
+        private static void AddMapDots(GvkScreenLayer layer, List<Vector2> points, double w, double h, double viewU, double viewV,
+            double halfW, double halfH, float aspect, double dot, double spacing, Color color)
+        {
+            int count = points.Count;
+            if (count < 2) return;
+            double edge = dot * GvkRadarScale.SIGNAL_DOT_EDGE;
+            double ax = (points[0].X - viewU) * w, ay = (viewV - points[0].Y) * h;
+            double prevU = points[0].X;
+            double next = 0.0; // Distance along the ring to the next dot
+            for (int k = 1; k <= count; k++) // k == count closes the ring back to the first point
+            {
+                int i = k == count ? 0 : k;
+                double x = (points[i].X - viewU) * w, y = (viewV - points[i].Y) * h;
+                bool seam = Math.Abs(points[i].X - prevU) >= 0.5;
+                prevU = points[i].X;
+                if (!seam)
+                {
+                    double dx = x - ax, dy = (y - ay) / aspect; // HUD Y units are aspect times shorter on screen
+                    double len = Math.Sqrt(dx * dx + dy * dy);
+                    double at = next;
+                    for (; at <= len; at += spacing)
+                    {
+                        double t = len > 0.0 ? at / len : 0.0;
+                        double px = ax + (x - ax) * t, py = ay + (y - ay) * t;
+                        if (Math.Abs(px) > halfW || Math.Abs(py) > halfH) continue;
+                        layer.AddSprite(MATERIAL_SQUARE, px, py, edge, edge * aspect, SIGNAL_DOT_EDGE_COLOR);
+                        layer.AddSprite(MATERIAL_SQUARE, px, py, dot, dot * aspect, color);
+                    }
+                    next = at - len;
+                }
+                ax = x;
+                ay = y;
             }
         }
 
@@ -4785,6 +4892,15 @@ namespace GVK.Navigation
             MyAPIGateway.Utilities.ShowNotification($"[GVK NAV] Zone Direction Vectors: {(showRadarZoneLines ? "ENABLED" : "DISABLED")}", 2500, showRadarZoneLines ? MyFontEnum.Green : MyFontEnum.Red);
         }
 
+        private void ToggleSignalRing()
+        {
+            showSignalRing = !showSignalRing;
+            SaveConfig();
+            _refreshMinimapNextFrame = true;
+            _fullMapNeedsRedraw = true;
+            MyAPIGateway.Utilities.ShowNotification("[GVK NAV] Signal Ring: " + (showSignalRing ? "ON" : "OFF"), 2500, showSignalRing ? MyFontEnum.Green : MyFontEnum.Red);
+        }
+
         private void ToggleRadarFovLines()
         {
             showRadarFovLines = !showRadarFovLines;
@@ -4844,6 +4960,7 @@ namespace GVK.Navigation
             updateTickRate = 5;
             showRadarZoneLines = true;
             showRadarFovLines = true;
+            showSignalRing = true;
 
             ApplyMinimapScale(minimapScale);
             ApplyCompassScale(compassScale);
