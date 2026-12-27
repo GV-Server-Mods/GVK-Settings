@@ -64,7 +64,7 @@ namespace Klime.SafezoneH2
     }
 
     // Registers each safezone block while it is in the world. Other GameLogic on this type
-    // (SafeZoneAnimated, KOTHNoSafezone) is combined with this one by the game.
+    // (SafeZoneAnimated) is combined with this one by the game.
     [MyEntityComponentDescriptor(typeof(MyObjectBuilder_SafeZoneBlock), false)]
     public class SafezoneH2Block : MyGameLogicComponent
     {

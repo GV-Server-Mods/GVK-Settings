@@ -73,9 +73,6 @@ Server plugin commands (`/alliance`, `/pipeline`, `/hangar`, `/core check`, `/bo
 | `GVK_BeaconWarning.cs` | Client only: warns when you take a cockpit whose grid has no cleanup-safe beacon or a default name | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
 | `GVK_NoPVPZone.cs` | Damage rules by zone: no PvP in the starter zones, fall and self damage everywhere | [Zone enforcement scripts](Docs/design/zone-enforcement.md) |
 | `LimitedProdZone_*.cs` | Switch off heavy production, ship drills and military weapons near the Crossroads, by zone | [Zone enforcement scripts](Docs/design/zone-enforcement.md) |
-| `NoLargeGridZone_*.cs` | Switch off large grid power near small-grid-only KOTH sites | [Zone enforcement scripts](Docs/design/zone-enforcement.md) |
-| `NoThrusterZone_*.cs` | Switch off non-NPC thrusters near rover-only KOTH sites | [Zone enforcement scripts](Docs/design/zone-enforcement.md) |
-| `KOTHNoSafezone_*.cs` | Switch off player safezone generators and projectors near KOTH sites | [Zone enforcement scripts](Docs/design/zone-enforcement.md) |
 | `GVK_ZoneNavCommand.cs` | The /gvk HUD: compass, radar and satellite map | [Zone navigation HUD (`/gvk`)](Docs/design/zone-nav-hud.md) |
 | `GVK_ScreenLayer.cs` | Draw list for the game's own screen API (SE 1.211), in HUD units (-1..1, Y up) | [Zone navigation HUD (`/gvk`)](Docs/design/zone-nav-hud.md) |
 | `GVK_MapScreen.cs` | The satellite map as a game screen (mouse and keyboard) with the screen API | [Zone navigation HUD (`/gvk`)](Docs/design/zone-nav-hud.md) |
@@ -86,13 +83,13 @@ Server plugin commands (`/alliance`, `/pipeline`, `/hangar`, `/core check`, `/bo
 <!-- /GENERATED:scripts -->
 
 ## Who enforces what
-This repo enforces the zone, KOTH, safezone and underground rules. The rest are done by other parts of the mod set:
+This repo enforces the zone, safezone and underground rules. The rest are done by other parts of the mod set:
 
 | Rule area | Enforced by |
 | --- | --- |
 | Damage and PvP by zone | `GVK_NoPVPZone.cs` |
 | Production, drills and military weapons by zone | `LimitedProdZone_*.cs` |
-| KOTH sites (no large grids, no thrusters, no player safezones in range) | `NoLargeGridZone_*.cs`, `NoThrusterZone_*.cs`, `KOTHNoSafezone_*.cs` |
+| KOTH sites (no large grids, no thrusters, no player safezones in range) | The GVK KOTH Torch plugin ([GVK-KOTH-Plugin](https://github.com/GV-Server-Mods/GVK-KOTH-Plugin)), per zone in gvk-server-config `Instance/GVK_KOTH.cfg` |
 | Bases hidden under the terrain | `UndergroundMonitor.cs` |
 | Grids owned by nobody (no cores, no safe zones, no power) | `BlockRestrictions_GVK.sbc` and `GVK_UnownedPowerOff.cs` |
 | Camera range (15 km cap), timer delay (1 s minimum), piston Share Inertia Tensor (always on), cockpit beacon and name warning | `GVK_CameraRaycastCap.cs`, `GVK_TimerMinDelay.cs`, `GVK_PistonInertia.cs`, `GVK_BeaconWarning.cs` (these replace the DePatch plugin, #774) |

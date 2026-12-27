@@ -1,18 +1,12 @@
 ---
 title: Zone enforcement scripts
-checked: 2026-12-05
+checked: 2026-12-26
 covers:
   - ModScripts/GVK_NoPVPZone.cs
   - ModScripts/LimitedProdZone_*.cs
-  - ModScripts/NoLargeGridZone_*.cs
-  - ModScripts/NoThrusterZone_*.cs
-  - ModScripts/KOTHNoSafezone_*.cs
 scripts:
   - ModScripts/GVK_NoPVPZone.cs: Damage rules by zone: no PvP in the starter zones, fall and self damage everywhere
   - ModScripts/LimitedProdZone_*.cs: Switch off heavy production, ship drills and military weapons near the Crossroads, by zone
-  - ModScripts/NoLargeGridZone_*.cs: Switch off large grid power near small-grid-only KOTH sites
-  - ModScripts/NoThrusterZone_*.cs: Switch off non-NPC thrusters near rover-only KOTH sites
-  - ModScripts/KOTHNoSafezone_*.cs: Switch off player safezone generators and projectors near KOTH sites
 ---
 
 # Zone enforcement scripts
@@ -46,7 +40,5 @@ Enforces industrial and military tiering across the planetary surface:
 - **`LimitedProdZone_ConveyorSorter.cs`**: Disables weaponised conveyor sorters (such as the missile battery) within $20\text{km}$ (Zone 0); plain conveyor sorters stay on.
 - All `LimitedProdZone_*.cs` scripts measure from fixed coordinates (Crossroads, and the Z3 centre for the assembler and refinery), so they work whether or not the tower grid is loaded or concealed. The 20 km scripts' Crossroads sphere is the MES Zone 0 sphere. The tower's `LimitedProdZone` beacon no longer does anything.
 
-## King of the Hill anti-abuse
-- **`KOTHNoSafezone_*.cs`**: Detects proximity to KOTH capture structures (e.g. Khar Toba, Kalash Site, Crashed Starship). Shuts off player-built safezone generators and projectors within range.
-- **`NoLargeGridZone_Beacon.cs`**: Shuts off large grid power within 3km of small-grid-only KOTH sites.
-- **`NoThrusterZone_Beacon.cs`**: Shuts off non-NPC thrusters within 3km of rover-only KOTH sites to enforce ground vehicle combat.
+## King of the Hill rules
+The GVK KOTH Torch plugin ([GVK-KOTH-Plugin](https://github.com/GV-Server-Mods/GVK-KOTH-Plugin)) enforces each KOTH zone's rules: player thrusters, large-grid power, safe zones, projectors and drills switch off within the ranges set per zone in gvk-server-config `Instance/GVK_KOTH.cfg`. The old `KOTHNoSafezone_*`, `NoLargeGridZone_*` and `NoThrusterZone_*` scripts and their `GVK_NoLargeGridZone` and `GVK_NoThrusterZone` beacons were removed in the KOTH cutover (GVK-Settings#631).
