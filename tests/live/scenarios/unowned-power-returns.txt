@@ -1,0 +1,69 @@
+# Hub #956: power GVK_UnownedPowerOff.cs switched off comes back on once the grid has an owner, power you own is left
+# alone, and a grid owned by Nobody stays dark (#829). Owner counts, author does not: a pasted blueprint whose blocks were
+# saved without an owner has you as author and Nobody as owner (checked with the game's own blueprint screen and paste).
+set world GameMode=Survival
+# 1. A finished blueprint that arrives owned by Nobody: dark, then claimed. A battery saved off stays off.
+build pasted LargeBlockBatteryBlock@0,0,0 LargeBlockBatteryBlock@1,0,0 LargeBlockSmallGenerator@2,0,0 at=space station owner=player noplate
+set pasted owner=nobody
+set pasted/@1,0,0 enabled=false
+expect pasted/@0,0,0 author=player enabled=true
+until pasted/@0,0,0 enabled=false within=8
+expect pasted/@2,0,0 enabled=false
+set pasted owner=player
+until pasted/@0,0,0 enabled=true within=3
+until pasted/@2,0,0 enabled=true within=3
+expect pasted/@1,0,0 enabled=false
+# 2. Set to Nobody, it goes dark again and stays dark; claimed back, it returns.
+set pasted owner=nobody
+until pasted/@0,0,0 enabled=false within=3
+set pasted/@0,0,0 enabled=true
+until pasted/@0,0,0 enabled=false within=3
+set pasted owner=player
+until pasted/@0,0,0 enabled=true within=3
+# 3. Armor first, then an unfinished battery of yours, then welded up: never left off.
+build armor LargeBlockArmorBlock@0,0,0 at=space station noplate
+wait 5
+place armor LargeBlockBatteryBlock@1,0,0 built=1 owner=player
+wait 3
+place armor LargeBlockSmallContainer@0,1,0 owner=nobody
+set armor/@0,1,0 item:Component/SteelPlate=200 item:Component/Construction=200 item:Component/PowerCell=200 item:Component/Computer=200
+construct armor/@1,0,0 weld amount=100000 inv=armor/@0,1,0
+expect armor/@1,0,0 functional=true
+until armor/@1,0,0 enabled=true within=3
+wait 3
+expect armor/@1,0,0 enabled=true
+# 4. The only owned block is ground down until it stops working, then repaired.
+build hurt LargeBlockBatteryBlock@0,0,0 LargeBlockSmallContainer@1,0,0 at=space station owner=player noplate
+set hurt/@1,0,0 owner=nobody item:Component/SteelPlate=200 item:Component/Construction=200 item:Component/PowerCell=200 item:Component/Computer=200
+wait 5
+expect hurt/@0,0,0 enabled=true
+construct hurt/@0,0,0 grind amount=60
+expect hurt/@0,0,0 functional=false
+wait 3
+construct hurt/@0,0,0 weld amount=100000 inv=hurt/@1,0,0
+expect hurt/@0,0,0 functional=true
+until hurt/@0,0,0 enabled=true within=3
+# 5. A dark Nobody grid merged onto an owned one gets its power back.
+build host LargeBlockBatteryBlock@0,0,0 LargeBlockArmorBlock@1,0,0 at=space station owner=player noplate
+build dark LargeBlockBatteryBlock@0,0,0 at=space ship owner=nobody noplate
+until dark/@0,0,0 enabled=false within=8
+gridop host merge dark 2,0,0
+expect host blocks=3
+until host/@2,0,0 enabled=true within=3
+# 6. A piece split off a dark grid stays dark while Nobody owns it, and gets its power back when claimed.
+build wreck LargeBlockBatteryBlock@0,0,0 LargeBlockArmorBlock@1,0,0 LargeBlockBatteryBlock@2,0,0 at=space station owner=nobody noplate
+until wreck/@2,0,0 enabled=false within=8
+gridop wreck split piece wreck/@2,0,0
+wait 3
+set piece/Battery enabled=true
+until piece/Battery enabled=false within=3
+set piece owner=player
+until piece/Battery enabled=true within=3
+expect wreck/@0,0,0 enabled=false
+# 7. One broken block of yours does not light a Nobody grid: Ship Core counts working blocks only, so it skips such a grid.
+build trick LargeBlockBatteryBlock@0,0,0 LargeBlockArmorBlock@1,0,0 at=space station owner=nobody noplate
+place trick LargeBlockGyro@2,0,0 built=1 owner=player
+until trick/@0,0,0 enabled=false within=8
+expect trick/@2,0,0 functional=false
+set trick/@0,0,0 enabled=true
+until trick/@0,0,0 enabled=false within=3

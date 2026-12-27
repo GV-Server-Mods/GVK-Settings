@@ -26,6 +26,8 @@ namespace SETestKit
 				block => ((MyAssemblerDefinition)Def(block)).AssemblySpeed);
 			Adds<IMyTerminalBlock>("raycastlimit", "a camera block's own RaycastDistanceLimit, as a script reads it",
 				block => ((Sandbox.ModAPI.Ingame.IMyCameraBlock)block).RaycastDistanceLimit);
+			Adds<IMyTerminalBlock>("author", "who built the block (its author, not its owner): player, nobody or an identity id",
+				block => Author(((IMyCubeBlock)block).SlimBlock.BuiltBy));
 			Adds<IMyTerminalBlock>("comps", "a block definition's components as Item xCount, in build order",
 				block => Components(Def(block)));
 
@@ -231,6 +233,12 @@ namespace SETestKit
 				created.CustomName = words[2];
 				return words[0] + " split into " + words[2] + " (" + right.Count + " blocks)";
 			});
+		}
+
+		static string Author(long id)
+		{
+			var player = MyAPIGateway.Session.LocalHumanPlayer;
+			return id == 0 ? "nobody" : player != null && id == player.IdentityId ? "player" : id.ToString();
 		}
 
 		static MyCubeBlockDefinition Def(IMyTerminalBlock block)

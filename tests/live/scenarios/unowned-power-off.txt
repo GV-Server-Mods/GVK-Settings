@@ -1,6 +1,6 @@
 # Hub #829 (b74c733, 738fde9): unowned grids have all 12 player cores and both safe zones disallowed in
 # BlockRestrictions_GVK.sbc (while the 4 ARYX/SG weapons stay allowed for unowned), and GVK_UnownedPowerOff.cs switches
-# off power producers on unowned grids after 3 s, keeps them off if toggled or newly added, and releases them once owned.
+# off power producers on unowned grids after 3 s, keeps them off if toggled or newly added, and switches them back on once owned.
 set world GameMode=Survival
 expect world def.errors=none
 # 1. Block Restrictions rules for unowned grids.
@@ -34,9 +34,7 @@ until unowned/Battery enabled=false within=3
 # A new power producer added to a watched unowned grid is also switched off.
 place unowned LargeBlockSmallGenerator@2,1,0 owner=nobody
 until unowned/LargeBlockSmallGenerator enabled=false within=3
-# Once the grid becomes owned, GVK_UnownedPowerOff unwatches it and power can be turned back on.
+# Once the grid becomes owned, its power comes back on (more cases: unowned-power-returns.txt).
 set unowned owner=player
-wait 3
-set unowned/Battery enabled=true
-wait 3
-expect unowned/Battery enabled=true
+until unowned/Battery enabled=true within=3
+until unowned/LargeBlockSmallGenerator enabled=true within=3
