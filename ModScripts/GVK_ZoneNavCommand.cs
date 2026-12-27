@@ -946,7 +946,7 @@ namespace GVK.Navigation
             if (!MyAPIGateway.Gui.ChatEntryVisible && !MyAPIGateway.Gui.IsCursorVisible)
             {
                 if (IsMapKeyNewPress()) ToggleFullMap();
-                else if (IsRangeKeyNewPress()) CycleRadarRange(false); // The radar's own label shows the new range
+                else if (IsRangeKeyNewPress()) CycleRadarRange(false); // The edge ring's number shows the new range
             }
 
             UpdateMapReopen();
