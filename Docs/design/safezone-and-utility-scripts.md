@@ -3,6 +3,7 @@ title: Safezone, armor and utility scripts
 covers:
   - ModScripts/SafeZoneAnimated.cs
   - ModScripts/SafezoneH2.cs
+  - ModScripts/GVK_ShieldSlotRelease.cs
   - ModScripts/GVK_ArmorBalance.cs
   - ModScripts/UndergroundMonitor.cs
   - ModScripts/GVK_UnownedPowerOff.cs
@@ -18,6 +19,7 @@ covers:
 scripts:
   - ModScripts/SafeZoneAnimated.cs: Safezone generator animation and logic
   - ModScripts/SafezoneH2.cs: Refills jetpack hydrogen inside any enabled safezone
+  - ModScripts/GVK_ShieldSlotRelease.cs: Server only: a deleted shield station frees its faction and player shield slots at once
   - ModScripts/GVK_ArmorBalance.cs: Armor deformation and resistance tuning
   - ModScripts/UndergroundMonitor.cs: Switches off blocks buried under the terrain (ToolCore drills exempt)
   - ModScripts/GVK_UnownedPowerOff.cs: Server only: keeps the power of grids owned by nobody switched off
@@ -39,6 +41,7 @@ checked: 2026-12-06
 ## Player safezone governors
 - **`SafeZoneAnimated.cs`**: Manages visual shield animations and logic for player-built safezone generators (Kamikaze's Siegable Shields). 250m radius, 1W power.
 - **`SafezoneH2.cs`**: Refills the jetpack hydrogen of any player inside an enabled safezone bubble (any owner, NPC safezones included). Safezone blocks are tracked as they enter and leave the world, so pasted, hangared and MES-spawned zones work without a restart.
+- **`GVK_ShieldSlotRelease.cs`** (server only): Takes the Shield Generators off a grid as it is deleted (admin delete, cleanup, trash removal, Faction Hangar store, which saves the grid first), so Block Restrictions frees their slots under the 2-per-faction and 2-per-player cap. Without it the slots stay used until the next restart, because the game empties a deleted grid's block list before Block Restrictions updates its group counts. It names the two shield subtypes itself, so it changes with the `ShieldGenerators` group in gvk-server-config's `BlockRestrictions.cfg`.
 
 ## Utility scripts
 - **`UndergroundMonitor.cs`**: Switches off functional blocks buried more than 50 m below the planet surface (wind turbines and solar panels: 5 m), so nobody can hide a production base inside the terrain. ToolCore ship drills are exempt, since underground mining rigs use them.

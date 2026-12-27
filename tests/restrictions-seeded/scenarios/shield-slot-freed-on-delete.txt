@@ -1,0 +1,42 @@
+# A deleted shield station (admin delete, cleanup, trash removal) frees its slots at once: GVK_ShieldSlotRelease.cs.
+# Without it Block Restrictions counts the shield against its faction and player until the next restart.
+# dedicated server
+set world GameMode=Survival
+client faction create TST "Test Faction"
+expect client faction=TST within=5
+# A second member. The test player can accept their own join request only while promoted.
+client2 get client2 faction
+set client2 promote=Admin
+wait 1
+client2 faction join TST
+expect client2 faction=TST within=5
+set client2 promote=None
+
+build sh1 SafeZoneBlock at=ground+0,40,0 station noplate owner=client share=Faction
+build sh2 SafeZoneBlockReskin at=ground+0,80,0 station noplate owner=client share=Faction
+wait 3
+expect sh1 exists=true
+expect sh2 exists=true
+remove sh1 sh2
+wait 3
+
+# Both faction slots are free again, one for the teammate and one for the first player.
+build sh3 SafeZoneBlock at=ground+0,120,0 station noplate owner=Player2 share=Faction
+build sh4 SafeZoneBlockReskin at=ground+0,160,0 station noplate owner=client share=Faction
+wait 3
+expect sh3 exists=true
+expect sh4 exists=true
+
+# The cap still holds: the teammate has only 1 shield, and the faction's 3rd is removed.
+build sh5 LargeBlockArmorBlock@0,0,0 SafeZoneBlockReskin@1,0,0 at=ground+0,200,0 station noplate owner=Player2 share=Faction
+expect sh5/SafeZoneBlockReskin exists=true
+until sh5/SafeZoneBlockReskin exists=false within=10
+expect sh3 exists=true
+expect sh4 exists=true
+
+# A restart takes nothing off: the grids the world closes while it unloads keep their shields.
+save
+reload
+wait 3
+expect sh3 exists=true
+expect sh4 exists=true

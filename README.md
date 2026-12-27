@@ -60,6 +60,7 @@ Server plugin commands (`/alliance`, `/pipeline`, `/hangar`, `/core check`, `/bo
 | `GVK_KothClient.cs` | Client only: KOTH capture panel, zone boundary and fireworks from the GVK KOTH plugin | [KOTH client (HUD panel, boundary, fireworks)](Docs/design/koth-client.md) |
 | `SafeZoneAnimated.cs` | Safezone generator animation and logic | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
 | `SafezoneH2.cs` | Refills jetpack hydrogen inside any enabled safezone | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
+| `GVK_ShieldSlotRelease.cs` | Server only: a deleted shield station frees its faction and player shield slots at once | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
 | `GVK_ArmorBalance.cs` | Armor deformation and resistance tuning | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
 | `UndergroundMonitor.cs` | Switches off blocks buried under the terrain (ToolCore drills exempt) | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
 | `GVK_UnownedPowerOff.cs` | Server only: keeps the power of grids owned by nobody switched off | [Safezone, armor and utility scripts](Docs/design/safezone-and-utility-scripts.md) |
