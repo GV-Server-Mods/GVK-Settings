@@ -355,8 +355,9 @@ namespace GVK.Navigation
 
                 var matrix = MatrixD.CreateTranslation(center);
                 var color = GvkPalette.Koth * 0.35f;
+                // 20 steps: Keen's sphere mesh leaves gaps unless the step count divides 360 evenly
                 MySimpleObjectDraw.DrawTransparentSphere(ref matrix, (float)zone.Radius, ref color,
-                    MySimpleObjectRasterizer.Wireframe, 16, null, MATERIAL_LINE, 1.0f, -1, null, BlendTypeEnum.Standard);
+                    MySimpleObjectRasterizer.Wireframe, 20, null, MATERIAL_LINE, 1.0f, -1, null, BlendTypeEnum.Standard);
             }
         }
 
