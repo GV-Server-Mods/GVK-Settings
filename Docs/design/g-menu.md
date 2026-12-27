@@ -56,7 +56,7 @@ The Medium Hydrogen Tank (`RB_HydrogenTankMedium_Small`, small grid only) joins 
 
 ### GVK_Settings
 
-- **New group `GVK_AdminBlocks`, "GVK Admin Blocks"**: Limited Prod Zone, NoLargeGridZone Beacon, NoThrusterZone Beacon, CU Refinery (`LargeRefinery_NPC_CU`) and SafeZoneNPC (`SafeZoneBlockNPC`, from the siegable safe zones mod 3605260551). Limited Prod Zone is first, so it is the icon.
+- **New group `GVK_AdminBlocks`, "GVK Admin Blocks"**: Limited Prod Zone, CU Refinery (`LargeRefinery_NPC_CU`) and SafeZoneNPC (`SafeZoneBlockNPC`, from the siegable safe zones mod 3605260551). Limited Prod Zone is first, so it is the icon.
 - **`BeaconGroup`, "Core Beacons"**: keeps Keen's Id so Keen's beacon slot shows the GVK core beacons; its icon is the upright Light core (`Core_Light.dds`), not Keen's beacon (owner, 2026-11-23).
 - **`TankGroup`**: Keen's list plus the Medium Hydrogen Tank.
 - **New `BlockPositions.sbc`** with the GVK_Settings rows in the table.
@@ -105,7 +105,7 @@ Applied, built and deployed 2026-11-22 (owner: "Go"); in-game check is runbook E
 
 The owner asked for these too (2026-11-22: "yeah we need to do these too"). All set from GVK_Settings; a mod that isn't loaded leaves an unused position or a dropped group member.
 
-**Staff blocks into GVK Admin Blocks** (owner, 2026-11-22): KOTH's `ZoneBlock` and `Prizebox` (Golden Cargo Container), and the six GVK admin blockers (`GVK_Blocker_<size>`, `Content/Data/Cubeblocks/GVK_Blockers.sbc`), which replaced SC Blockers' six shapes and its `Sphere` on 2026-11-23 (plan: `Docs/design/admin-blockers.md`). SC Blockers' own `BlockerCubeGroup` stays disabled from GVK_Settings, which relies on GVK_Settings loading after SC Blockers; if not, the SC group shows as its own icon.
+**Staff blocks into GVK Admin Blocks** (owner, 2026-11-22): the six GVK admin blockers (`GVK_Blocker_<size>`, `Content/Data/Cubeblocks/GVK_Blockers.sbc`), which replaced SC Blockers' six shapes and its `Sphere` on 2026-11-23 (plan: `Docs/design/admin-blockers.md`). KOTH's `ZoneBlock` and `Prizebox` and the NoLargeGridZone and NoThrusterZone beacons were in the group until the KOTH cutover (GVK-Settings#631). SC Blockers' own `BlockerCubeGroup` stays disabled from GVK_Settings, which relies on GVK_Settings loading after SC Blockers; if not, the SC group shows as its own icon.
 
 **New groups** (other mods' blocks, GVK-defined):
 - `GVK_SpawnPoints`, "Spawn Points": Spawn_Point_IR's large and small spawn point. Medical row (17), X 5.

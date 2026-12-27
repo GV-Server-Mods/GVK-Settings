@@ -126,13 +126,8 @@
 			<Description/>
 			<Blocks>
 				<Block Type="MyObjectBuilder_Beacon" Subtype="LimitedProdZone"/>
-				<Block Type="MyObjectBuilder_Beacon" Subtype="GVK_NoLargeGridZone"/>
-				<Block Type="MyObjectBuilder_Beacon" Subtype="GVK_NoThrusterZone"/>
 				<Block Type="MyObjectBuilder_Refinery" Subtype="LargeRefinery_NPC_CU"/>
 				<Block Type="MyObjectBuilder_SafeZoneBlock" Subtype="SafeZoneBlockNPC"/>
-				<!-- King of the Hill (SkunkWorks, 2863919629) -->
-				<Block Type="MyObjectBuilder_Beacon" Subtype="ZoneBlock"/>
-				<Block Type="MyObjectBuilder_CargoContainer" Subtype="Prizebox"/>
 				<!-- GVK admin blockers (Cubeblocks/GVK_Blockers.sbc), replacing SC Blockers (2661300547), whose own group is disabled below -->
 				<Block Type="MyObjectBuilder_TerminalBlock" Subtype="GVK_Blocker_200x200"/>
 				<Block Type="MyObjectBuilder_TerminalBlock" Subtype="GVK_Blocker_100x100"/>

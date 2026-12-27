@@ -12,7 +12,6 @@ CubeBlocks\CubeBlocks_Tools.xml
 CubeBlocks\CubeBlocks_AQDConveyorExpansion.xml
 CubeBlocks\CubeBlocks_CargoScanner.xml
 CubeBlocks\CubeBlocks_CowboyHats.xml
-CubeBlocks\CubeBlocks_KingOfTheHill.xml
 CubeBlocks\CubeBlocks_MABuster.xml
 CubeBlocks\CubeBlocks_MES.xml
 CubeBlocks\CubeBlocks_POMXL.xml
@@ -26,5 +25,3 @@ PhysicalItems_Economy.xml
 VoxelMaterials_Ice_03.xml
 BlockVariantGroups_MABuster.xml
 BlockVariantGroups_POMXL.xml
-BlueprintClasses_KingOfTheHill.xml
-Components_KingOfTheHill.xml
