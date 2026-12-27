@@ -179,6 +179,78 @@ namespace GVK.Navigation
             return mask;
         }
 
+        public const double NEEDLE_LENGTH = 0.127; // Compass needle tip, outline included, in radii: 12.5 x 8 px at 150% on 1080p
+        public const double NEEDLE_WIDTH = 0.081;
+        public const double NEEDLE_GAP = 0.0204;   // Off the ring and what a needle steps round: 2 px at 150% on 1080p
+        public const double MARK_HALF_WIDTH = 0.028; // RadarGrid.dds heading mark: columns 250-262, rows 6-18 of 512, ring radius 235.5
+        public const double MARK_TOP = 1.062;
+
+        /// <summary>What a compass needle tip stays inside or clear of, in radii from the radar centre, Y up.</summary>
+        public struct NeedleRoom
+        {
+            public double Gap;                               // Clearance, at least 1 px
+            public double CardLeft, CardRight, CardHalfHeight; // CardLeft is the zone stripe's edge, as a positive distance
+            public double NumberHalfWidth, NumberHalfHeight; // The edge number, centred on the ring below the centre
+            public double SeenX0, SeenY0, SeenX1, SeenY1;    // SEEN's capitals, top left; empty (X1 < X0) when it is hidden
+        }
+
+        /// <summary>
+        /// A compass needle tip at a screen angle (radians clockwise from up): the distance of its base from the centre,
+        /// in radii. It sits just outside the edge ring and steps out only to clear the heading mark at the top or the edge
+        /// number at the bottom, shortened where the card edge would cut it. Where it would touch SEEN, which reaches over
+        /// the ring's top left, it sits just inside the ring instead, still pointing outward; on 4:3 and 5:4 windows a long
+        /// SEEN can reach the ring itself, and there the needle keeps its outside spot.
+        /// </summary>
+        public static double PlaceNeedle(double angle, ref NeedleRoom room, out double length)
+        {
+            double ux = Math.Sin(angle), uy = Math.Cos(angle);
+            double d = 1.0 + room.Gap;
+            for (int i = 0; i < 80 && NeedleHits(ux, uy, d, NEEDLE_LENGTH, ref room); i++)
+                d += room.Gap * 0.25;
+            double fit = double.MaxValue;
+            if (ux > 1e-9) fit = room.CardRight / ux;
+            else if (ux < -1e-9) fit = room.CardLeft / -ux;
+            if (Math.Abs(uy) > 1e-9) fit = Math.Min(fit, room.CardHalfHeight / Math.Abs(uy));
+            length = Math.Max(0.0, Math.Min(NEEDLE_LENGTH, fit - d));
+            double inside = 1.0 - room.Gap - NEEDLE_LENGTH;
+            if (NeedleTouchesSeen(ux, uy, d, length, ref room) && !NeedleTouchesSeen(ux, uy, inside, NEEDLE_LENGTH, ref room))
+            {
+                length = NEEDLE_LENGTH;
+                d = inside;
+            }
+            return d;
+        }
+
+        /// <summary>Whether the needle's box touches SEEN's line.</summary>
+        public static bool NeedleTouchesSeen(double ux, double uy, double d, double length, ref NeedleRoom room)
+        {
+            if (room.SeenX1 <= room.SeenX0) return false;
+            double x0, y0, x1, y1;
+            NeedleBounds(ux, uy, d, length, out x0, out y0, out x1, out y1);
+            return x0 < room.SeenX1 + room.Gap && x1 > room.SeenX0 - room.Gap && y0 < room.SeenY1 + room.Gap && y1 > room.SeenY0 - room.Gap;
+        }
+
+        /// <summary>The box round a needle tip whose base is d radii out along (ux, uy), Y up.</summary>
+        public static void NeedleBounds(double ux, double uy, double d, double length, out double x0, out double y0, out double x1, out double y1)
+        {
+            double hw = NEEDLE_WIDTH * 0.5;
+            double bx = d * ux, by = d * uy, vx = uy * hw, vy = -ux * hw, tx = (d + length) * ux, ty = (d + length) * uy;
+            x0 = Math.Min(tx, Math.Min(bx - vx, bx + vx));
+            x1 = Math.Max(tx, Math.Max(bx - vx, bx + vx));
+            y0 = Math.Min(ty, Math.Min(by - vy, by + vy));
+            y1 = Math.Max(ty, Math.Max(by - vy, by + vy));
+        }
+
+        private static bool NeedleHits(double ux, double uy, double d, double length, ref NeedleRoom room)
+        {
+            double x0, y0, x1, y1, g = room.Gap;
+            NeedleBounds(ux, uy, d, length, out x0, out y0, out x1, out y1);
+            bool mark = x0 < MARK_HALF_WIDTH + g && x1 > -MARK_HALF_WIDTH - g && y1 > 1.0 - g && y0 < MARK_TOP + g;
+            bool number = x0 < room.NumberHalfWidth + g && x1 > -room.NumberHalfWidth - g
+                && y0 < -1.0 + room.NumberHalfHeight + g && y1 > -1.0 - room.NumberHalfHeight - g;
+            return mark || number;
+        }
+
         /// <summary>The header text for how far the player's grid can be seen: "SEEN 7.4 KM", "SEEN 400 M", "SEEN 0 KM".</summary>
         public static string SeenText(double radius)
         {

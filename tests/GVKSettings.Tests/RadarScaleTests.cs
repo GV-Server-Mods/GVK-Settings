@@ -145,21 +145,97 @@ namespace GVKSettings.Tests
             {
                 { '0', 19 }, { '1', 9 }, { '2', 19 }, { '3', 17 }, { '4', 19 }, { '5', 19 }, { '6', 19 }, { '7', 16 },
                 { '8', 19 }, { '9', 19 }, { '.', 9 }, { 'N', 21 }, { 'E', 18 }, { 'S', 21 }, { 'W', 31 },
+                { 'K', 17 }, { 'M', 26 }, { ' ', 8 },
             };
 
             readonly double arrowHalf, minGap, halfHeight, cardEdge;
+            readonly double radiusX, radiusY, unitHudX, aspect, cardLeft, cardRight, needleGap;
+            readonly double seenX0, seenX1, seenY0, seenY1;
 
             public Screen(int width, int height, float s)
             {
                 double aspect = (double)width / height;
                 double cardHeight = 0.312 * s * 0.5 * aspect;
-                double radiusY = cardHeight * 0.95 * 0.5 * (235.5 / 256.0);
-                double radiusX = radiusY / aspect;
-                double unitHudX = 0.46 * s * (0.13854 * height / Units("0123456789NESW")) / width * 2.0;
+                radiusY = cardHeight * 0.95 * 0.5 * (235.5 / 256.0);
+                radiusX = radiusY / aspect;
+                unitHudX = 0.46 * s * (0.13854 * height / Units("0123456789NESW")) / width * 2.0;
                 arrowHalf = 0.017 * s * 0.5 / radiusX;
                 minGap = 3.0 * Math.Max(1.0, Math.Round(height / 1080.0)) * 2.0 / height / radiusY;
                 halfHeight = 11.0 * unitHudX * aspect / radiusY;
                 cardEdge = (cardHeight * 0.5 + 0.004 * s * aspect) / radiusY;
+                this.aspect = aspect;
+                double bgWidth = cardHeight * 0.95 / aspect + 0.024 * s;
+                cardLeft = (bgWidth * 0.5 - 0.0075 * s) / radiusX;
+                cardRight = bgWidth * 0.5 / radiusX;
+                needleGap = Math.Max(GvkRadarScale.NEEDLE_GAP, 2.0 / height / radiusY);
+                // SEEN's capitals, top left, at its longest likely text: 8.8 to 30.8 font units below its anchor
+                seenX0 = (-bgWidth * 0.5 + 0.012 * s) / radiusX;
+                seenX1 = seenX0 + Units("SEEN 12.5 KM") * unitHudX / radiusX;
+                double seenTop = cardEdge - 0.006 * s / radiusY;
+                seenY1 = seenTop - 8.8 * unitHudX / radiusX;
+                seenY0 = seenTop - 30.8 * unitHudX / radiusX;
+            }
+
+            GvkRadarScale.NeedleRoom Room(double range, bool seen)
+            {
+                var room = new GvkRadarScale.NeedleRoom
+                {
+                    Gap = needleGap, CardLeft = cardLeft, CardRight = cardRight, CardHalfHeight = cardEdge,
+                    NumberHalfWidth = Units(GvkRadarScale.RingNumber(range)) * unitHudX * 0.5 / radiusX, NumberHalfHeight = halfHeight
+                };
+                if (seen)
+                {
+                    room.SeenX0 = seenX0;
+                    room.SeenX1 = seenX1;
+                    room.SeenY0 = seenY0;
+                    room.SeenY1 = seenY1;
+                }
+                return room;
+            }
+
+            /// <summary>Why a compass needle at this screen angle is wrong for the range's edge number, or null.</summary>
+            public int SeenTouches;
+
+            public string CheckNeedle(double range, double angle, bool seen)
+            {
+                var room = Room(range, seen);
+                double length, x0, y0, x1, y1;
+                double ux = Math.Sin(angle), uy = Math.Cos(angle);
+                double d = GvkRadarScale.PlaceNeedle(angle, ref room, out length);
+                GvkRadarScale.NeedleBounds(ux, uy, d, length, out x0, out y0, out x1, out y1);
+                if (length < 0.6 * GvkRadarScale.NEEDLE_LENGTH) return $"shortened to {length / GvkRadarScale.NEEDLE_LENGTH:P0}";
+                if (x0 < -cardLeft - 1e-9 || x1 > cardRight + 1e-9 || y0 < -cardEdge - 1e-9 || y1 > cardEdge + 1e-9) return "off the card";
+                if (GvkRadarScale.NeedleTouchesSeen(ux, uy, d, length, ref room))
+                {
+                    // Only where a long SEEN reaches the ring itself (4:3, 5:4): inside the ring would touch it too
+                    if (aspect >= 1.55 || !GvkRadarScale.NeedleTouchesSeen(ux, uy, 1.0 - needleGap - GvkRadarScale.NEEDLE_LENGTH, GvkRadarScale.NEEDLE_LENGTH, ref room))
+                        return "touches SEEN";
+                    SeenTouches++;
+                }
+                if (d < 1.0)
+                {
+                    if (d + length > 1.0 - needleGap + 1e-9) return "inside the ring but on it";
+                    var bare = Room(range, false);
+                    double outside, l2;
+                    outside = GvkRadarScale.PlaceNeedle(angle, ref bare, out l2);
+                    if (!GvkRadarScale.NeedleTouchesSeen(ux, uy, outside, l2, ref room)) return "inside the ring with SEEN clear";
+                    return null;
+                }
+                if (d < 1.0 + needleGap - 1e-9) return "on the edge ring";
+                double g = needleGap - 1e-9;
+                if (x0 < GvkRadarScale.MARK_HALF_WIDTH + g && x1 > -GvkRadarScale.MARK_HALF_WIDTH - g && y0 < GvkRadarScale.MARK_TOP + g && y1 > 1.0 - g)
+                    return "touches the heading mark";
+                if (x0 < room.NumberHalfWidth + g && x1 > -room.NumberHalfWidth - g && y0 < -1.0 + halfHeight + g && y1 > -1.0 - halfHeight - g)
+                    return "touches the edge number";
+                return null;
+            }
+
+            /// <summary>How far past its spot just outside the ring the needle's base sits, in radii (negative: inside the ring).</summary>
+            public double NeedlePush(double range, double angle, bool seen)
+            {
+                var room = Room(range, seen);
+                double length;
+                return GvkRadarScale.PlaceNeedle(angle, ref room, out length) - 1.0 - needleGap;
             }
 
             static int Units(string text) => text.Sum(c => ADVANCE[c]) + text.Length - 1;
@@ -203,6 +279,44 @@ namespace GVKSettings.Tests
                 int mask = GvkRadarScale.ShownNumbers(f, count, halfHeight, arrowHalf, minGap);
                 return string.Join(", ", Enumerable.Range(0, count).Where(i => (mask & (1 << i)) != 0).Select(i => numbers[i]));
             }
+        }
+
+        [Theory]
+        [InlineData(1920, 1080)]
+        [InlineData(2560, 1440)]
+        [InlineData(3840, 2160)]
+        [InlineData(1920, 1200)]
+        [InlineData(2560, 1080)]
+        [InlineData(1600, 1200)]
+        [InlineData(1280, 1024)]
+        public void CompassNeedlesStayOnTheCardAndClearTheMarkTheEdgeNumberAndSeen(int width, int height)
+        {
+            var bad = new List<string>();
+            foreach (float size in new[] { 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f })
+            {
+                var screen = new Screen(width, height, size);
+                foreach (double km in SliderSteps())
+                    for (int deg = 0; deg < 360; deg += 2)
+                        foreach (bool seen in new[] { true, false })
+                        {
+                            string why = screen.CheckNeedle(km * 1000.0, deg * Math.PI / 180.0, seen);
+                            if (why != null && bad.Count < 20) bad.Add($"{size:P0} {km} km {deg} deg{(seen ? "" : " on foot")}: {why}");
+                        }
+            }
+            Assert.True(bad.Count == 0, string.Join("\n", bad));
+        }
+
+        [Fact]
+        public void CompassNeedlesStepOutOnlyForTheHeadingMarkAndTheEdgeNumber()
+        {
+            var screen = new Screen(1920, 1080, GvkRadarScale.DEFAULT_SIZE);
+            Assert.True(screen.NeedlePush(30000.0, 0.0, true) > 0.0);           // At the top: past the heading mark
+            Assert.True(screen.NeedlePush(30000.0, Math.PI, true) > 0.0);       // At the bottom: past the edge number
+            Assert.Equal(0.0, screen.NeedlePush(30000.0, -Math.PI / 4.0, true), 9); // Top left, under SEEN
+            Assert.Equal(0.0, screen.NeedlePush(30000.0, -Math.PI / 2.0, true), 9);
+            Assert.Equal(0.0, screen.NeedlePush(30000.0, Math.PI * 0.75, true), 9);
+            Assert.True(screen.NeedlePush(30000.0, -0.35, true) < -GvkRadarScale.NEEDLE_LENGTH);         // Just left of the top, where SEEN reaches over the ring
+            Assert.Equal(0.0, screen.NeedlePush(30000.0, -0.35, false), 9);      // On foot, with no SEEN
         }
 
         [Theory]

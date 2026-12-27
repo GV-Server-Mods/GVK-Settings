@@ -52,6 +52,7 @@ namespace GVK.Navigation
         private static readonly MyStringId MATERIAL_SITE_DEPOT = MyStringId.GetOrCompute("POI_SiteDepot");     // Supply crate
         private static readonly MyStringId MATERIAL_SITE_CARRIER = MyStringId.GetOrCompute("POI_SiteCarrier"); // Ship
         private static readonly MyStringId MATERIAL_NAV_ARROW = MyStringId.GetOrCompute("nav_arrow");
+        private static readonly MyStringId MATERIAL_RADAR_NEEDLE = MyStringId.GetOrCompute("radar_needle");
         private static readonly MyStringId MATERIAL_SIGNAL_UP = MyStringId.GetOrCompute("signal_up");
         private static readonly MyStringId MATERIAL_SIGNAL_DOWN = MyStringId.GetOrCompute("signal_down");
         private static readonly MyStringId MATERIAL_SIGNAL_LEVEL = MyStringId.GetOrCompute("signal_level");
@@ -493,6 +494,8 @@ namespace GVK.Navigation
         private readonly string[] _ringNumbers = new string[GvkRadarScale.MAX_RINGS];
         private readonly double[] _ringNumFractions = new double[GvkRadarScale.MAX_RINGS];
         private int _ringNumMask; // GvkRadarScale.ShownNumbers
+        private double _ringNumHalfHeight; // In radii, for the compass needles to step round the edge number
+        private double _edgeNumHalfWidth;
         private long _ringNumKey = long.MinValue; // Range, view, text size and window the ring numbers were laid out for
         private double _ownSeenRadius = -1.0;      // Largest working broadcast joined to the player's grid; -1 on foot
         private IMyEntity _seenControlled;         // What the player controlled when SEEN was last worked out
@@ -2163,6 +2166,7 @@ namespace GVK.Navigation
             _ssMaterialsChecked = true;
             LogIfMaterialMissing(MATERIAL_SQUARE);
             LogIfMaterialMissing(MATERIAL_NAV_ARROW);
+            LogIfMaterialMissing(MATERIAL_RADAR_NEEDLE);
             LogIfMaterialMissing(MATERIAL_MARKER_GPS);
             LogIfMaterialMissing(MATERIAL_SITE_TRADE);
             LogIfMaterialMissing(MATERIAL_SITE_BASE);
@@ -2618,6 +2622,7 @@ namespace GVK.Navigation
             float textScale = GetScreenSpaceTextScale(camera.ViewportSize);
             float labelScale = 0.46f * s * textScale;
             AddRingNumbers(cx, cy, radiusX, radiusY, aspect, arrowSize, labelScale, camera.ViewportSize, expanded);
+            AddCompassNeedles(cx, cy, radiusX, radiusY, bgWidth, bgHeight, s, labelScale, camera.ViewportSize.Y, upNormal, fwdTangent, rightTangent);
             if (_ownSeenRadius >= 0.0)
                 _ssMinimap.AddText(GetSeenText(), cx - bgWidth * 0.5 + 0.012 * s, cy + bgHeight * 0.5 - 0.006 * s, labelScale, GvkUi.TextDim,
                     MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_TOP, true);
@@ -2751,6 +2756,8 @@ namespace GVK.Navigation
                     _ringNumFractions[i] = GvkRadarScale.Normalize(_radarRings[i], radarRangeMeters, expanded);
                 }
                 _ringNumMask = GvkRadarScale.ShownNumbers(_ringNumFractions, count, halfHeight, arrowSize * 0.5 / radiusX, minGap);
+                _ringNumHalfHeight = halfHeight;
+                _edgeNumHalfWidth = _ssMinimap.MeasureWidthHud(_ringNumbers[count - 1], textScale) * 0.5 / radiusX;
             }
             for (int i = 0; i < count; i++)
             {
@@ -2759,6 +2766,50 @@ namespace GVK.Navigation
                     MyGuiDrawAlignEnum.HORISONTAL_CENTER_AND_VERTICAL_CENTER, true);
             }
         }
+
+        /// <summary>
+        /// Compass needle tips outside the edge ring, red for north and white for south, going round as the view turns.
+        /// North is toward the planet's +Y pole, as on the compass ribbon. Drawn before the markers, which stay on top.
+        /// </summary>
+        private void AddCompassNeedles(double cx, double cy, float radiusX, float radiusY, float bgWidth, float bgHeight, float s,
+            float textScale, float viewportY, Vector3D upNormal, Vector3D fwdTangent, Vector3D rightTangent)
+        {
+            if (_radarRingCount <= 0 || radiusY <= 0f || viewportY <= 0f) return;
+            Vector3D north = Vector3D.Up - Vector3D.Dot(Vector3D.Up, upNormal) * upNormal;
+            if (north.LengthSquared() < 1e-6) return; // At a pole north has no direction
+            double northAngle = Math.Atan2(Vector3D.Dot(north, rightTangent), Vector3D.Dot(north, fwdTangent));
+            var room = new GvkRadarScale.NeedleRoom
+            {
+                Gap = Math.Max(GvkRadarScale.NEEDLE_GAP, 2.0 / viewportY / radiusY), // At least 1 px
+                CardLeft = (bgWidth * 0.5 - 0.0075 * s) / radiusX, // Right of the zone stripe
+                CardRight = bgWidth * 0.5 / radiusX,
+                CardHalfHeight = bgHeight * 0.5 / radiusY,
+                NumberHalfWidth = _edgeNumHalfWidth,
+                NumberHalfHeight = _ringNumHalfHeight
+            };
+            if (_ownSeenRadius >= 0.0)
+            {
+                // SEEN's capitals: the White font draws them 8.8 to 30.8 units below the top the text is anchored at
+                double unit = _ssMinimap.MeasureWidthHud("0", textScale) / 19.0 / radiusX; // A font unit in radii
+                double top = (bgHeight * 0.5 - 0.006 * s) / radiusY;
+                room.SeenX0 = (-bgWidth * 0.5 + 0.012 * s) / radiusX;
+                room.SeenX1 = room.SeenX0 + _ssMinimap.MeasureWidthHud(GetSeenText(), textScale) / radiusX;
+                room.SeenY1 = top - 8.8 * unit;
+                room.SeenY0 = top - 30.8 * unit;
+            }
+            for (int k = 0; k < 2; k++)
+            {
+                double angle = k == 0 ? northAngle : northAngle + Math.PI;
+                double length;
+                double d = GvkRadarScale.PlaceNeedle(angle, ref room, out length);
+                if (length <= 0.0) continue;
+                double mid = d + length * 0.5;
+                _ssMinimap.AddSprite(MATERIAL_RADAR_NEEDLE, cx + Math.Sin(angle) * mid * radiusX, cy + Math.Cos(angle) * mid * radiusY,
+                    GvkRadarScale.NEEDLE_WIDTH * radiusX, length * radiusY, k == 0 ? NEEDLE_NORTH : Color.White, (float)angle);
+            }
+        }
+
+        private static readonly Color NEEDLE_NORTH = new Color(225, 45, 45);
 
         private const double MAP_CLUSTER_DIST_SQ = 0.038 * 0.038;   // ~2-3 km: markers this close share one stack
         private const double MAP_MERGE_MAX_DIST_SQ = 0.076 * 0.076; // Overlapping stacks closer than this merge; farther ones fall back to dots
