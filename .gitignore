@@ -6,6 +6,8 @@ obj/
 # MDK2 (mdk.ini is project config and is tracked; mdk.local.ini is per-machine)
 .mdk/
 mdk.local.ini
+# SETestKit's path on this machine, for the unit tests (setk init --tests)
+setk.local.props
 *.bak
 *.orig
 desktop.ini
