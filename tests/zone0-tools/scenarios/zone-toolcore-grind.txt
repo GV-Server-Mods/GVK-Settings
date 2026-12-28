@@ -14,49 +14,49 @@ move client 62495,28519,37195
 move client2 62495,28529,37195
 
 # Zone 0: each large grinder in front of a battery: your own, your mate's, a stranger's.
-build a0 LargeBlockBatteryBlock@0,0,0 GVK_LargeShipGrinder@1,0,0 at=62495,28019,37195 station noplate owner=player
-build own0 LargeBlockBatteryBlock at=a0/GVK_LargeShipGrinder+0,0,-3.75 station noplate owner=player
-build b0 LargeBlockBatteryBlock@0,0,0 GVK_LargeShipGrinderReskin@1,0,0 at=62525,28019,37195 station noplate owner=player
-build mate0 LargeBlockBatteryBlock at=b0/GVK_LargeShipGrinderReskin+0,0,-3.75 station noplate owner=client
-build c0 LargeBlockBatteryBlock@0,0,0 GVK_LargeShipGrinder@1,0,0 at=62555,28019,37195 station noplate owner=player
-build foe0 LargeBlockBatteryBlock at=c0/GVK_LargeShipGrinder+0,0,-3.75 station noplate owner=client2
+build rigA0 GVK_LargeShipGrinder@0,0,0 LargeBlockBatteryBlock@0,0,2 at=62495,28019,37195 station noplate owner=player
+build tgtOwn0 LargeBlockBatteryBlock at=rigA0/GVK_LargeShipGrinder+0,0,-3.75 station noplate owner=player
+build rigB0 GVK_LargeShipGrinderReskin@0,0,0 LargeBlockBatteryBlock@0,0,2 at=62525,28019,37195 station noplate owner=player
+build tgtMate0 LargeBlockBatteryBlock at=rigB0/GVK_LargeShipGrinderReskin+0,0,-3.75 station noplate owner=client
+build rigC0 GVK_LargeShipGrinder@0,0,0 LargeBlockBatteryBlock@0,0,2 at=62555,28019,37195 station noplate owner=player
+build tgtFoe0 LargeBlockBatteryBlock at=rigC0/GVK_LargeShipGrinder+0,0,-3.75 station noplate owner=client2
 # Small grinders, on your own and your mate's grids.
-build d0 SmallBlockBatteryBlock@0,0,0 GVK_SmallShipGrinder@5,0,0 at=62585,28019,37195 station noplate owner=player
-build sown0 LargeBlockBatteryBlock at=d0/GVK_SmallShipGrinder+0,0,-2.5 station noplate owner=player
-build e0 SmallBlockBatteryBlock@0,0,0 GVK_SmallShipGrinderReskin@5,0,0 at=62615,28019,37195 station noplate owner=player
-build smate0 LargeBlockBatteryBlock at=e0/GVK_SmallShipGrinderReskin+0,0,-2.5 station noplate owner=client
+build rigD0 GVK_SmallShipGrinder@0,0,0 SmallBlockBatteryBlock@0,0,6 at=62585,28019,37195 station noplate owner=player
+build tgtSmallOwn LargeBlockBatteryBlock at=rigD0/GVK_SmallShipGrinder+0,0,-2.5 station noplate owner=player
+build rigE0 GVK_SmallShipGrinderReskin@0,0,0 SmallBlockBatteryBlock@0,0,6 at=62615,28019,37195 station noplate owner=player
+build tgtSmallMate LargeBlockBatteryBlock at=rigE0/GVK_SmallShipGrinderReskin+0,0,-2.5 station noplate owner=client
 wait 2
-press a0/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
-press b0/GVK_LargeShipGrinderReskin ToolCore_Shoot_Action_On
-press c0/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
-press d0/GVK_SmallShipGrinder ToolCore_Shoot_Action_On
-press e0/GVK_SmallShipGrinderReskin ToolCore_Shoot_Action_On
-until own0/LargeBlockBatteryBlock integrity<100 within=10
-until mate0/LargeBlockBatteryBlock integrity<100 within=10
-until sown0/LargeBlockBatteryBlock integrity<100 within=10
-until smate0/LargeBlockBatteryBlock integrity<100 within=10
+press rigA0/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
+press rigB0/GVK_LargeShipGrinderReskin ToolCore_Shoot_Action_On
+press rigC0/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
+press rigD0/GVK_SmallShipGrinder ToolCore_Shoot_Action_On
+press rigE0/GVK_SmallShipGrinderReskin ToolCore_Shoot_Action_On
+until tgtOwn0/LargeBlockBatteryBlock integrity<100 within=10
+until tgtMate0/LargeBlockBatteryBlock integrity<100 within=10
+until tgtSmallOwn/LargeBlockBatteryBlock integrity<100 within=10
+until tgtSmallMate/LargeBlockBatteryBlock integrity<100 within=10
 wait 3
-expect foe0/LargeBlockBatteryBlock integrity=100
+expect tgtFoe0/LargeBlockBatteryBlock integrity=100
 
 # Zone 1: the same with the large grinder.
-build a1 LargeBlockBatteryBlock@0,0,0 GVK_LargeShipGrinder@1,0,0 at=88815,24109,41771 station noplate owner=player
-build own1 LargeBlockBatteryBlock at=a1/GVK_LargeShipGrinder+0,0,-3.75 station noplate owner=player
-build b1 LargeBlockBatteryBlock@0,0,0 GVK_LargeShipGrinder@1,0,0 at=88845,24109,41771 station noplate owner=player
-build mate1 LargeBlockBatteryBlock at=b1/GVK_LargeShipGrinder+0,0,-3.75 station noplate owner=client
-build c1 LargeBlockBatteryBlock@0,0,0 GVK_LargeShipGrinder@1,0,0 at=88875,24109,41771 station noplate owner=player
-build foe1 LargeBlockBatteryBlock at=c1/GVK_LargeShipGrinder+0,0,-3.75 station noplate owner=client2
+build rigA1 GVK_LargeShipGrinder@0,0,0 LargeBlockBatteryBlock@0,0,2 at=88815,24109,41771 station noplate owner=player
+build tgtOwn1 LargeBlockBatteryBlock at=rigA1/GVK_LargeShipGrinder+0,0,-3.75 station noplate owner=player
+build rigB1 GVK_LargeShipGrinder@0,0,0 LargeBlockBatteryBlock@0,0,2 at=88845,24109,41771 station noplate owner=player
+build tgtMate1 LargeBlockBatteryBlock at=rigB1/GVK_LargeShipGrinder+0,0,-3.75 station noplate owner=client
+build rigC1 GVK_LargeShipGrinder@0,0,0 LargeBlockBatteryBlock@0,0,2 at=88875,24109,41771 station noplate owner=player
+build tgtFoe1 LargeBlockBatteryBlock at=rigC1/GVK_LargeShipGrinder+0,0,-3.75 station noplate owner=client2
 wait 2
-press a1/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
-press b1/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
-press c1/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
-until own1/LargeBlockBatteryBlock integrity<100 within=10
-until mate1/LargeBlockBatteryBlock integrity<100 within=10
+press rigA1/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
+press rigB1/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
+press rigC1/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
+until tgtOwn1/LargeBlockBatteryBlock integrity<100 within=10
+until tgtMate1/LargeBlockBatteryBlock integrity<100 within=10
 wait 3
-expect foe1/LargeBlockBatteryBlock integrity=100
+expect tgtFoe1/LargeBlockBatteryBlock integrity=100
 
 # Control, Zone 2: the same grinder does grind a stranger's grid where PvP is on.
-build c2 LargeBlockBatteryBlock@0,0,0 GVK_LargeShipGrinder@1,0,0 at=3569,36773,66953 station noplate owner=player
-build foe2 LargeBlockBatteryBlock at=c2/GVK_LargeShipGrinder+0,0,-3.75 station noplate owner=client2
+build rigC2 GVK_LargeShipGrinder@0,0,0 LargeBlockBatteryBlock@0,0,2 at=3569,36773,66953 station noplate owner=player
+build tgtFoe2 LargeBlockBatteryBlock at=rigC2/GVK_LargeShipGrinder+0,0,-3.75 station noplate owner=client2
 wait 2
-press c2/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
-until foe2/LargeBlockBatteryBlock integrity<100 within=10
+press rigC2/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
+until tgtFoe2/LargeBlockBatteryBlock integrity<100 within=10

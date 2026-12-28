@@ -15,33 +15,39 @@ move player 88815,24109,41771
 
 char player equip AngleGrinderItem
 build own LargeBlockBatteryBlock at=player+0,1.6,-2.8 station noplate owner=player
-char player shoot ticks=240
+char player shoot ticks=300
+wait 4
 char player stop
 expect own/LargeBlockBatteryBlock integrity<100
 remove own
 build mate LargeBlockBatteryBlock at=player+0,1.6,-2.8 station noplate owner=client
-char player shoot ticks=240
+char player shoot ticks=300
+wait 4
 char player stop
 expect mate/LargeBlockBatteryBlock integrity<100
 remove mate
 build foe LargeBlockBatteryBlock at=player+0,1.6,-2.8 station noplate owner=client2
-char player shoot ticks=240
+char player shoot ticks=300
+wait 4
 char player stop
 expect foe/LargeBlockBatteryBlock integrity=100
 remove foe
 
 char player equip AngleGrinder2Item
 build own2 LargeBlockBatteryBlock at=player+0,1.6,-2.8 station noplate owner=player
-char player shoot ticks=240
+char player shoot ticks=300
+wait 4
 char player stop
 expect own2/LargeBlockBatteryBlock integrity<100
 remove own2
 build mate2 LargeBlockBatteryBlock at=player+0,1.6,-2.8 station noplate owner=client
-char player shoot ticks=240
+char player shoot ticks=300
+wait 4
 char player stop
 expect mate2/LargeBlockBatteryBlock integrity<100
 remove mate2
 build foe2 LargeBlockBatteryBlock at=player+0,1.6,-2.8 station noplate owner=client2
-char player shoot ticks=240
+char player shoot ticks=300
+wait 4
 char player stop
 expect foe2/LargeBlockBatteryBlock integrity=100

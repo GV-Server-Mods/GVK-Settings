@@ -5,11 +5,11 @@ client wait 1
 set player jetpack=true dampeners=true helmet=true
 
 # A grinder in Zone 0, Zone 1, deep in Zone 2 and 100 m inside the Zone 2 border, and a drill in Zone 1.
-build z0 LargeBlockBatteryBlock@0,0,0 GVK_LargeShipGrinder@1,0,0 at=62495,28019,37195 station noplate owner=player
-build z1 LargeBlockBatteryBlock@0,0,0 GVK_LargeShipGrinder@1,0,0 at=88815,24109,41771 station noplate owner=player
-build dr1 LargeBlockBatteryBlock@0,0,0 GVK_LargeBlockDrill@1,0,0 at=88815,24109,41871 station noplate owner=player
-build z2 LargeBlockBatteryBlock@0,0,0 GVK_LargeShipGrinder@1,0,0 at=3569,36773,66953 station noplate owner=player
-build edge LargeBlockBatteryBlock@0,0,0 GVK_LargeShipGrinder@1,0,0 at=3569,36773,76153 station noplate owner=player
+build z0 GVK_LargeShipGrinder@0,0,0 LargeBlockBatteryBlock@0,0,2 at=62495,28019,37195 station noplate owner=player
+build z1 GVK_LargeShipGrinder@0,0,0 LargeBlockBatteryBlock@0,0,2 at=88815,24109,41771 station noplate owner=player
+build dr1 GVK_LargeBlockDrill@0,0,0 LargeBlockBatteryBlock@0,0,3 at=88815,24109,41871 station noplate owner=player
+build z2 GVK_LargeShipGrinder@0,0,0 LargeBlockBatteryBlock@0,0,2 at=3569,36773,66953 station noplate owner=player
+build edge GVK_LargeShipGrinder@0,0,0 LargeBlockBatteryBlock@0,0,2 at=3569,36773,76153 station noplate owner=player
 wait 2
 move client 62495,28519,37195
 

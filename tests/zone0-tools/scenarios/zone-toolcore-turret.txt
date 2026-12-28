@@ -12,18 +12,18 @@ move client 62495,28519,37195
 move client2 62495,28529,37195
 
 # Zone 0.
-build t1 LargeBlockBatteryBlock@0,0,0 GVK_LargeSalvageBeamTurret@2,0,0 at=62495,28019,37195 station noplate owner=player
+build t1 GVK_LargeSalvageBeamTurret@0,0,0 LargeBlockBatteryBlock@1,0,0 at=62495,28019,37195 station noplate owner=player
 build own0 LargeBlockBatteryBlock at=t1/GVK_LargeSalvageBeamTurret+0,5,-20 station noplate owner=player
-build t2 LargeBlockBatteryBlock@0,0,0 GVK_LargeSalvageBeamTurret@2,0,0 at=63095,28019,37195 station noplate owner=player
+build t2 GVK_LargeSalvageBeamTurret@0,0,0 LargeBlockBatteryBlock@1,0,0 at=63095,28019,37195 station noplate owner=player
 build mate0 LargeBlockBatteryBlock at=t2/GVK_LargeSalvageBeamTurret+0,5,-20 station noplate owner=client
-build t3 LargeBlockBatteryBlock@0,0,0 GVK_LargeSalvageBeamTurret@2,0,0 at=63695,28019,37195 station noplate owner=player
+build t3 GVK_LargeSalvageBeamTurret@0,0,0 LargeBlockBatteryBlock@1,0,0 at=63695,28019,37195 station noplate owner=player
 build foe0 LargeBlockBatteryBlock at=t3/GVK_LargeSalvageBeamTurret+0,5,-20 station noplate owner=client2
 # Zone 1.
-build t4 LargeBlockBatteryBlock@0,0,0 GVK_LargeSalvageBeamTurret@2,0,0 at=88815,24109,41771 station noplate owner=player
+build t4 GVK_LargeSalvageBeamTurret@0,0,0 LargeBlockBatteryBlock@1,0,0 at=88815,24109,41771 station noplate owner=player
 build own1 LargeBlockBatteryBlock at=t4/GVK_LargeSalvageBeamTurret+0,5,-20 station noplate owner=player
-build t5 LargeBlockBatteryBlock@0,0,0 GVK_LargeSalvageBeamTurret@2,0,0 at=89415,24109,41771 station noplate owner=player
+build t5 GVK_LargeSalvageBeamTurret@0,0,0 LargeBlockBatteryBlock@1,0,0 at=89415,24109,41771 station noplate owner=player
 build mate1 LargeBlockBatteryBlock at=t5/GVK_LargeSalvageBeamTurret+0,5,-20 station noplate owner=client
-build t6 LargeBlockBatteryBlock@0,0,0 GVK_LargeSalvageBeamTurret@2,0,0 at=90015,24109,41771 station noplate owner=player
+build t6 GVK_LargeSalvageBeamTurret@0,0,0 LargeBlockBatteryBlock@1,0,0 at=90015,24109,41771 station noplate owner=player
 build foe1 LargeBlockBatteryBlock at=t6/GVK_LargeSalvageBeamTurret+0,5,-20 station noplate owner=client2
 wait 2
 set t1/GVK_LargeSalvageBeamTurret ToolCore_Mode=16
