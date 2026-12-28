@@ -266,9 +266,89 @@ namespace GVK.Navigation
         /// <summary>The header text for how far the player's grid can be seen: "7.4 KM SIG", "400 M SIG", "0 KM SIG".</summary>
         public static string SeenText(double radius)
         {
-            if (radius < 5.0) return "0 KM SIG";
+            if (radius < MIN_SIGNAL) return "0 KM SIG";
             if (radius < 995.0) return (long)(Math.Round(radius / 10.0) * 10.0) + " M SIG";
             return FormatKm(radius) + " KM SIG";
+        }
+
+        public const double MIN_SIGNAL = 5.0;             // Below this the readout says 0 KM and there is no ring
+        public const double SIGNAL_DOT = 0.00139;         // Signal ring dot per Radar Size, HUD X: 2 px at 150% on 1080p
+        public const double SIGNAL_DOT_SPACING = 0.00417; // 6 px at 150% on 1080p
+        public const double SIGNAL_DOT_EDGE = 1.75;       // radar_dot.dds: its dark rim as a multiple of the grey disc
+        public const double SIGNAL_DOT_SPRITE = 1.25;     // The round dot is drawn this much past its rim's width so it weighs what the old squares did
+        public const int SIGNAL_MIN_DOTS = 12;
+
+        // radar_ring_64/128/256.dds (tools/radar_rings.py): texture size and line width in texels, 1 px when drawn 64, 128, 256 px across
+        public static readonly int[] RING_TEXTURE_SIZE = { 256, 256, 512 };
+        public static readonly int[] RING_TEXTURE_LINE = { 4, 2, 2 };
+        public const double RING_INSET = 2.0; // Texels from the line's outer edge to the border
+
+        /// <summary>
+        /// The signal ring's radius as a fraction of the radar radius, or -1 when it is hidden: on foot (signal -1),
+        /// nothing broadcasting, or the signal past the range.
+        /// </summary>
+        public static double SignalRingFraction(double signal, double range, bool expanded)
+        {
+            if (!(signal >= MIN_SIGNAL) || signal > range) return -1.0;
+            return Normalize(signal, range, expanded);
+        }
+
+        /// <summary>Dots round a ring of this length, about spacing apart and at least SIGNAL_MIN_DOTS.</summary>
+        public static int RingDotCount(double length, double spacing)
+        {
+            if (!(length > 0.0) || !(spacing > 0.0)) return 0;
+            return Math.Max(SIGNAL_MIN_DOTS, (int)(length / spacing));
+        }
+
+        /// <summary>
+        /// The ring texture whose line lands nearest 1 px for a ring radiusPx pixels round, the sprite's width in pixels
+        /// that puts the line at that radius, and the line's width in pixels then.
+        /// </summary>
+        public static int RingTexture(double radiusPx, out double sizePx, out double linePx)
+        {
+            int best = 0;
+            sizePx = linePx = 0.0;
+            double bestMiss = double.MaxValue;
+            for (int i = 0; i < RING_TEXTURE_SIZE.Length; i++)
+            {
+                int n = RING_TEXTURE_SIZE[i], t = RING_TEXTURE_LINE[i];
+                double size = radiusPx * n / (n * 0.5 - t * 0.5 - RING_INSET);
+                double line = t * size / n;
+                double miss = Math.Abs(Math.Log(line));
+                if (!(miss < bestMiss)) continue;
+                best = i;
+                bestMiss = miss;
+                sizePx = size;
+                linePx = line;
+            }
+            return best;
+        }
+
+        /// <summary>The alpha that gives a line thinner than 1 px the same weight as a 1 px line at alpha.</summary>
+        public static float RingLineAlpha(float alpha, double linePx)
+        {
+            return linePx > 0.0 ? (float)Math.Min(1.0, alpha / Math.Min(1.0, linePx)) : alpha;
+        }
+
+        /// <summary>
+        /// Point i of count on the ground circle round the ground point under unit direction (ux, uy, uz) from the planet's
+        /// centre, an arc of angle radians away (the signal over the planet's radius), as a unit direction.
+        /// </summary>
+        public static void GroundRingPoint(double ux, double uy, double uz, double angle, int i, int count,
+            out double x, out double y, out double z)
+        {
+            // Basis across the ground point: Y is the pole, so near a pole build it from X instead
+            double ax = 0.0, ay = 1.0, az = 0.0;
+            if (Math.Abs(uy) >= 0.9) { ax = 1.0; ay = 0.0; }
+            double e1x = ay * uz - az * uy, e1y = az * ux - ax * uz, e1z = ax * uy - ay * ux;
+            double len = Math.Sqrt(e1x * e1x + e1y * e1y + e1z * e1z);
+            e1x /= len; e1y /= len; e1z /= len;
+            double e2x = uy * e1z - uz * e1y, e2y = uz * e1x - ux * e1z, e2z = ux * e1y - uy * e1x;
+            double a = 2.0 * Math.PI * i / count;
+            double c = Math.Cos(angle), s = Math.Sin(angle), ca = Math.Cos(a), sa = Math.Sin(a);
+            x = ux * c + (e1x * ca + e2x * sa) * s;
+            y = uy * c + (e1y * ca + e2y * sa) * s;
+            z = uz * c + (e1z * ca + e2z * sa) * s;
         }
     }
 }
