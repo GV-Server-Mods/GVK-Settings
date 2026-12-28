@@ -1,0 +1,47 @@
+# Hub #967: the Salvage Beam Turret in grind mode (ToolCore_Mode 16) grinds your own and your faction's grids in
+# Zones 0 and 1, and not a stranger's. Each turret has one target; 600 m apart, past the turret's 250 m reach.
+set world GameMode=Survival
+client wait 1
+client2 wait 1
+faction create GVK "Salvage Crew"
+set client promote=Admin
+client faction join GVK
+set client promote=None
+expect client faction=GVK within=5
+move client 62495,28519,37195
+move client2 62495,28529,37195
+
+# Zone 0.
+build t1 LargeBlockBatteryBlock@0,0,0 GVK_LargeSalvageBeamTurret@2,0,0 at=62495,28019,37195 station noplate owner=player
+build own0 LargeBlockBatteryBlock at=t1/GVK_LargeSalvageBeamTurret+0,5,-20 station noplate owner=player
+build t2 LargeBlockBatteryBlock@0,0,0 GVK_LargeSalvageBeamTurret@2,0,0 at=63095,28019,37195 station noplate owner=player
+build mate0 LargeBlockBatteryBlock at=t2/GVK_LargeSalvageBeamTurret+0,5,-20 station noplate owner=client
+build t3 LargeBlockBatteryBlock@0,0,0 GVK_LargeSalvageBeamTurret@2,0,0 at=63695,28019,37195 station noplate owner=player
+build foe0 LargeBlockBatteryBlock at=t3/GVK_LargeSalvageBeamTurret+0,5,-20 station noplate owner=client2
+# Zone 1.
+build t4 LargeBlockBatteryBlock@0,0,0 GVK_LargeSalvageBeamTurret@2,0,0 at=88815,24109,41771 station noplate owner=player
+build own1 LargeBlockBatteryBlock at=t4/GVK_LargeSalvageBeamTurret+0,5,-20 station noplate owner=player
+build t5 LargeBlockBatteryBlock@0,0,0 GVK_LargeSalvageBeamTurret@2,0,0 at=89415,24109,41771 station noplate owner=player
+build mate1 LargeBlockBatteryBlock at=t5/GVK_LargeSalvageBeamTurret+0,5,-20 station noplate owner=client
+build t6 LargeBlockBatteryBlock@0,0,0 GVK_LargeSalvageBeamTurret@2,0,0 at=90015,24109,41771 station noplate owner=player
+build foe1 LargeBlockBatteryBlock at=t6/GVK_LargeSalvageBeamTurret+0,5,-20 station noplate owner=client2
+wait 2
+set t1/GVK_LargeSalvageBeamTurret ToolCore_Mode=16
+set t2/GVK_LargeSalvageBeamTurret ToolCore_Mode=16
+set t3/GVK_LargeSalvageBeamTurret ToolCore_Mode=16
+set t4/GVK_LargeSalvageBeamTurret ToolCore_Mode=16
+set t5/GVK_LargeSalvageBeamTurret ToolCore_Mode=16
+set t6/GVK_LargeSalvageBeamTurret ToolCore_Mode=16
+press t1/GVK_LargeSalvageBeamTurret ToolCore_TrackTargets_On
+press t2/GVK_LargeSalvageBeamTurret ToolCore_TrackTargets_On
+press t3/GVK_LargeSalvageBeamTurret ToolCore_TrackTargets_On
+press t4/GVK_LargeSalvageBeamTurret ToolCore_TrackTargets_On
+press t5/GVK_LargeSalvageBeamTurret ToolCore_TrackTargets_On
+press t6/GVK_LargeSalvageBeamTurret ToolCore_TrackTargets_On
+until own0/LargeBlockBatteryBlock integrity<100 within=15
+until mate0/LargeBlockBatteryBlock integrity<100 within=15
+until own1/LargeBlockBatteryBlock integrity<100 within=15
+until mate1/LargeBlockBatteryBlock integrity<100 within=15
+wait 5
+expect foe0/LargeBlockBatteryBlock integrity=100
+expect foe1/LargeBlockBatteryBlock integrity=100

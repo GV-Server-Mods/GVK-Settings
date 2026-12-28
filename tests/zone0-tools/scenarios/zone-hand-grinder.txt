@@ -1,0 +1,47 @@
+# Hub #967, the hand grinder for comparison (unchanged by the fix): in Zone 1 the starter and Enhanced grinders
+# grind your own and your faction's grids, and not a stranger's. Zone 0 runs the same rule.
+set world GameMode=Survival
+client wait 1
+client2 wait 1
+faction create GVK "Salvage Crew"
+set client promote=Admin
+client faction join GVK
+set client promote=None
+expect client faction=GVK within=5
+set player jetpack=true dampeners=true helmet=true
+move client 88815,24609,41771
+move client2 88815,24619,41771
+move player 88815,24109,41771
+
+char player equip AngleGrinderItem
+build own LargeBlockBatteryBlock at=player+0,1.6,-2.8 station noplate owner=player
+char player shoot ticks=240
+char player stop
+expect own/LargeBlockBatteryBlock integrity<100
+remove own
+build mate LargeBlockBatteryBlock at=player+0,1.6,-2.8 station noplate owner=client
+char player shoot ticks=240
+char player stop
+expect mate/LargeBlockBatteryBlock integrity<100
+remove mate
+build foe LargeBlockBatteryBlock at=player+0,1.6,-2.8 station noplate owner=client2
+char player shoot ticks=240
+char player stop
+expect foe/LargeBlockBatteryBlock integrity=100
+remove foe
+
+char player equip AngleGrinder2Item
+build own2 LargeBlockBatteryBlock at=player+0,1.6,-2.8 station noplate owner=player
+char player shoot ticks=240
+char player stop
+expect own2/LargeBlockBatteryBlock integrity<100
+remove own2
+build mate2 LargeBlockBatteryBlock at=player+0,1.6,-2.8 station noplate owner=client
+char player shoot ticks=240
+char player stop
+expect mate2/LargeBlockBatteryBlock integrity<100
+remove mate2
+build foe2 LargeBlockBatteryBlock at=player+0,1.6,-2.8 station noplate owner=client2
+char player shoot ticks=240
+char player stop
+expect foe2/LargeBlockBatteryBlock integrity=100

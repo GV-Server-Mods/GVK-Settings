@@ -1,0 +1,70 @@
+# Hub #967: a ToolCore tool's hit on a player names its owner's player ID, not an object. Zones 0 and 1 treat it
+# as that player's damage, as they treat a vanilla grinder's or drill's. client is an enemy player (no faction).
+set world GameMode=Survival
+client wait 1
+set player jetpack=true dampeners=true helmet=true
+
+# A grinder in Zone 0, Zone 1, deep in Zone 2 and 100 m inside the Zone 2 border, and a drill in Zone 1.
+build z0 LargeBlockBatteryBlock@0,0,0 GVK_LargeShipGrinder@1,0,0 at=62495,28019,37195 station noplate owner=player
+build z1 LargeBlockBatteryBlock@0,0,0 GVK_LargeShipGrinder@1,0,0 at=88815,24109,41771 station noplate owner=player
+build dr1 LargeBlockBatteryBlock@0,0,0 GVK_LargeBlockDrill@1,0,0 at=88815,24109,41871 station noplate owner=player
+build z2 LargeBlockBatteryBlock@0,0,0 GVK_LargeShipGrinder@1,0,0 at=3569,36773,66953 station noplate owner=player
+build edge LargeBlockBatteryBlock@0,0,0 GVK_LargeShipGrinder@1,0,0 at=3569,36773,76153 station noplate owner=player
+wait 2
+move client 62495,28519,37195
+
+# Zone 0: your own tool hurts you (proves it reaches the player); an enemy player's and an NPC's do not.
+move player z0/GVK_LargeShipGrinder+0,-1,-3.5
+set player health=100
+press z0/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
+until player health<100 within=8
+set z0 owner=client
+set player health=100
+wait 4
+expect player health=100
+set z0 owner=pirate
+wait 4
+expect player health=100
+press z0/GVK_LargeShipGrinder ToolCore_Shoot_Action_Off
+
+# Zone 1: an enemy player's tool does nothing; an NPC's still hurts.
+move player z1/GVK_LargeShipGrinder+0,-1,-3.5
+set player health=100
+press z1/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
+until player health<100 within=8
+set z1 owner=client
+set player health=100
+wait 4
+expect player health=100
+set z1 owner=pirate
+set player health=100
+until player health<100 within=8
+press z1/GVK_LargeShipGrinder ToolCore_Shoot_Action_Off
+
+# Zone 1, drill.
+move player dr1/GVK_LargeBlockDrill+0,-1,-4.3
+set player health=100
+press dr1/GVK_LargeBlockDrill ToolCore_Shoot_Action_On
+until player health<100 within=10
+set dr1 owner=client
+set player health=100
+wait 5
+expect player health=100
+press dr1/GVK_LargeBlockDrill ToolCore_Shoot_Action_Off
+
+# Zone 2: an enemy player's tool hurts (PvP is on).
+set z2 owner=client
+move player z2/GVK_LargeShipGrinder+0,-1,-3.5
+set player health=100
+press z2/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
+until player health<100 within=8
+press z2/GVK_LargeShipGrinder ToolCore_Shoot_Action_Off
+
+# Within 250 m of the Zone 2 border the hit names no tool that could be placed, so an enemy player's does nothing.
+set edge owner=client
+move player edge/GVK_LargeShipGrinder+0,-1,-3.5
+set player health=100
+press edge/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
+wait 4
+expect player health=100
+press edge/GVK_LargeShipGrinder ToolCore_Shoot_Action_Off
