@@ -63,12 +63,15 @@ press z2/GVK_LargeShipGrinder ToolCore_Shoot_Action_Off
 
 # The Zone 2 border is 49300 m from the Zone 3 centre. A hit names no tool to place, so within 10 m of the border an
 # enemy player's does nothing: here 5 m inside.
-set band owner=client
 move player band/GVK_LargeShipGrinder+0,-1,-3.5
 set player health=100
 # The distance reads as text (49295.3m): ~4929 is 49290 to 49299 m, ~4928 is 49280 to 49289 m.
 expect player distance:3569.33,36772.94,26952.63~4929
 press band/GVK_LargeShipGrinder ToolCore_Shoot_Action_On
+# Your own tool first: proves this grinder reaches the player.
+until player health<100 within=8
+set band owner=client
+set player health=100
 wait 4
 expect player health=100
 press band/GVK_LargeShipGrinder ToolCore_Shoot_Action_Off
