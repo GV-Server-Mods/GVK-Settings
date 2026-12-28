@@ -53,6 +53,9 @@ namespace GVK.Navigation
         private static readonly MyStringId MATERIAL_SITE_CARRIER = MyStringId.GetOrCompute("POI_SiteCarrier"); // Ship
         private static readonly MyStringId MATERIAL_NAV_ARROW = MyStringId.GetOrCompute("nav_arrow");
         private static readonly MyStringId MATERIAL_RADAR_NEEDLE = MyStringId.GetOrCompute("radar_needle");
+        private static readonly MyStringId MATERIAL_RADAR_DOT = MyStringId.GetOrCompute("radar_dot");
+        private static readonly MyStringId[] MATERIAL_RADAR_RINGS =
+            { MyStringId.GetOrCompute("radar_ring_64"), MyStringId.GetOrCompute("radar_ring_128"), MyStringId.GetOrCompute("radar_ring_256") };
         private static readonly MyStringId MATERIAL_SIGNAL_UP = MyStringId.GetOrCompute("signal_up");
         private static readonly MyStringId MATERIAL_SIGNAL_DOWN = MyStringId.GetOrCompute("signal_down");
         private static readonly MyStringId MATERIAL_SIGNAL_LEVEL = MyStringId.GetOrCompute("signal_level");
@@ -2592,7 +2595,7 @@ namespace GVK.Navigation
             float radiusY = gridDiameter * 0.5f * RADAR_EDGE_RING;
             float radiusX = radiusY / aspect;
             bool expanded = radarScale == RadarScaleMode.Expanded;
-            AddRadarRings(cx, cy, radiusX, radiusY, aspect, 2.0 / camera.ViewportSize.X, expanded);
+            AddRadarRings(cx, cy, radiusX, aspect, 2.0 / camera.ViewportSize.X, expanded);
 
             // Camera view "V": widens and narrows with game FOV and zoom
             if (showRadarFovLines)
@@ -2675,7 +2678,6 @@ namespace GVK.Navigation
         }
 
         private const float RADAR_EDGE_RING = 235.5f / 256f; // RadarGrid.dds: its edge ring's radius over the picture's half width
-        private const int RADAR_RING_SEGMENTS = 64;          // Pieces in a ring at the edge; inner rings use fewer
 
         private static IMyCubeGrid ControlledGrid(IMyEntity controlled)
         {
@@ -2720,30 +2722,25 @@ namespace GVK.Navigation
         }
 
         /// <summary>
-        /// The inner range rings (the picture draws the edge one), at equal round steps for the range: thin rotated
-        /// rectangles round each ring, 1 px wide, about as faint as the picture's own lines.
+        /// The inner range rings (the picture draws the edge one), at equal round steps for the range: one ring texture
+        /// each, picked by size so the line stays near 1 px, about as faint as the picture's own lines.
         /// </summary>
-        private void AddRadarRings(double cx, double cy, float radiusX, float radiusY, float aspect, double lineW, bool expanded)
+        private void AddRadarRings(double cx, double cy, float radiusX, float aspect, double lineW, bool expanded)
         {
             if (_radarRingsRange != radarRangeMeters)
             {
                 _radarRingsRange = radarRangeMeters;
                 _radarRingCount = GvkRadarScale.GetRings(radarRangeMeters, _radarRings);
             }
-            Color ringColor = WithAlpha(GvkUi.Accent, 0.30f);
             for (int r = 0; r < _radarRingCount - 1; r++)
             {
                 double f = GvkRadarScale.Normalize(_radarRings[r], radarRangeMeters, expanded);
-                int seg = Math.Max(24, (int)(RADAR_RING_SEGMENTS * f));
-                double px = 0.0, py = radiusY * f;
-                for (int k = 1; k <= seg; k++)
-                {
-                    double a = k * (2.0 * Math.PI / seg);
-                    double x = Math.Sin(a) * radiusX * f, y = Math.Cos(a) * radiusY * f;
-                    AddChord(_ssMinimap, px, py, x, y, cx, cy, 1.0, 1.0, aspect, lineW, MATERIAL_SQUARE, ringColor);
-                    px = x;
-                    py = y;
-                }
+                double sizePx, linePx;
+                int tex = GvkRadarScale.RingTexture(radiusX * f / lineW, out sizePx, out linePx);
+                if (!(sizePx > 0.0)) continue;
+                double size = sizePx * lineW;
+                _ssMinimap.AddSprite(MATERIAL_RADAR_RINGS[tex], cx, cy, size, size * aspect,
+                    WithAlpha(GvkUi.Accent, GvkRadarScale.RingLineAlpha(0.30f, linePx)));
             }
         }
 
@@ -2757,18 +2754,14 @@ namespace GVK.Navigation
             double f = GvkRadarScale.SignalRingFraction(_ownSeenRadius, radarRangeMeters, expanded);
             if (f < 0.0) return;
             int count = GvkRadarScale.RingDotCount(2.0 * Math.PI * radiusX * f, GvkRadarScale.SIGNAL_DOT_SPACING * s);
-            double dot = GvkRadarScale.SIGNAL_DOT * s;
-            double edge = dot * GvkRadarScale.SIGNAL_DOT_EDGE;
+            double size = GvkRadarScale.SIGNAL_DOT * s * GvkRadarScale.SIGNAL_DOT_EDGE * GvkRadarScale.SIGNAL_DOT_SPRITE;
             for (int i = 0; i < count; i++)
             {
                 double a = 2.0 * Math.PI * i / count;
                 double x = cx + Math.Sin(a) * radiusX * f, y = cy + Math.Cos(a) * radiusY * f;
-                _ssMinimap.AddSprite(MATERIAL_SQUARE, x, y, edge, edge * aspect, SIGNAL_DOT_EDGE_COLOR);
-                _ssMinimap.AddSprite(MATERIAL_SQUARE, x, y, dot, dot * aspect, GvkUi.TextDim);
+                _ssMinimap.AddSprite(MATERIAL_RADAR_DOT, x, y, size, size * aspect, GvkUi.TextDim);
             }
         }
-
-        private static readonly Color SIGNAL_DOT_EDGE_COLOR = new Color(0, 0, 0, 200);
 
         /// <summary>
         /// Ring numbers, the edge's included, down the line behind the arrow where each ring crosses it, in the SEEN text's
@@ -3390,15 +3383,15 @@ namespace GVK.Navigation
         }
 
         /// <summary>
-        /// Dots spacing apart along a ring on a map drawn w x h with map UV (viewU, viewV) at the frame centre, each on a
-        /// darker square. Dots outside halfW x halfH are left out; none are drawn across the wrap seam.
+        /// Round dots with a dark rim, spacing apart along a ring on a map drawn w x h with map UV (viewU, viewV) at the
+        /// frame centre. Dots outside halfW x halfH are left out; none are drawn across the wrap seam.
         /// </summary>
         private static void AddMapDots(GvkScreenLayer layer, List<Vector2> points, double w, double h, double viewU, double viewV,
             double halfW, double halfH, float aspect, double dot, double spacing, Color color)
         {
             int count = points.Count;
             if (count < 2) return;
-            double edge = dot * GvkRadarScale.SIGNAL_DOT_EDGE;
+            double size = dot * GvkRadarScale.SIGNAL_DOT_EDGE * GvkRadarScale.SIGNAL_DOT_SPRITE;
             double ax = (points[0].X - viewU) * w, ay = (viewV - points[0].Y) * h;
             double prevU = points[0].X;
             double next = 0.0; // Distance along the ring to the next dot
@@ -3418,8 +3411,7 @@ namespace GVK.Navigation
                         double t = len > 0.0 ? at / len : 0.0;
                         double px = ax + (x - ax) * t, py = ay + (y - ay) * t;
                         if (Math.Abs(px) > halfW || Math.Abs(py) > halfH) continue;
-                        layer.AddSprite(MATERIAL_SQUARE, px, py, edge, edge * aspect, SIGNAL_DOT_EDGE_COLOR);
-                        layer.AddSprite(MATERIAL_SQUARE, px, py, dot, dot * aspect, color);
+                        layer.AddSprite(MATERIAL_RADAR_DOT, px, py, size, size * aspect, color);
                     }
                     next = at - len;
                 }

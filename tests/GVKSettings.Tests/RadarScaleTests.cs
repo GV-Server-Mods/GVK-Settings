@@ -468,6 +468,46 @@ namespace GVKSettings.Tests
             Assert.InRange(rim, 95, 110);
             Assert.Equal(GvkRadarScale.SIGNAL_MIN_DOTS, GvkRadarScale.RingDotCount(0.001, GvkRadarScale.SIGNAL_DOT_SPACING * s));
             Assert.Equal(0, GvkRadarScale.RingDotCount(0.0, 0.006));
+
+            // The round dot is drawn 1.25x its 3.5 px rim, as in the item 441 mock-up
+            double sprite = GvkRadarScale.SIGNAL_DOT * GvkRadarScale.SIGNAL_DOT_EDGE * GvkRadarScale.SIGNAL_DOT_SPRITE * s * pxPerHudX;
+            Assert.Equal(4.4, sprite, 1);
+        }
+
+        // Ring radii of the item 441 mock-up: 2.5, 5 and 7.5 km on a 10 km radar at 150%, 1080p (98 px) and 1440p (131 px)
+        [Theory]
+        [InlineData(24.5, 0, 0.79)]
+        [InlineData(49.0, 1, 0.78)]
+        [InlineData(73.5, 1, 1.18)]
+        [InlineData(32.75, 0, 1.06)]
+        [InlineData(65.5, 1, 1.05)]
+        [InlineData(98.25, 2, 0.78)]
+        public void RingTextureKeepsTheLineNearOnePixel(double radiusPx, int expected, double expectedLine)
+        {
+            double sizePx, linePx;
+            Assert.Equal(expected, GvkRadarScale.RingTexture(radiusPx, out sizePx, out linePx));
+            Assert.Equal(expectedLine, linePx, 2);
+            int n = GvkRadarScale.RING_TEXTURE_SIZE[expected], t = GvkRadarScale.RING_TEXTURE_LINE[expected];
+            double lineCentre = (n * 0.5 - t * 0.5 - GvkRadarScale.RING_INSET) * sizePx / n;
+            Assert.Equal(radiusPx, lineCentre, 6);
+        }
+
+        [Fact]
+        public void RingTextureDrawsNothingForNoRing()
+        {
+            double sizePx, linePx;
+            GvkRadarScale.RingTexture(0.0, out sizePx, out linePx);
+            Assert.Equal(0.0, sizePx);
+        }
+
+        [Theory]
+        [InlineData(1.18, 0.30)]
+        [InlineData(1.0, 0.30)]
+        [InlineData(0.5, 0.60)]
+        [InlineData(0.2, 1.0)]
+        public void ThinRingLinesGetMoreAlpha(double linePx, double expected)
+        {
+            Assert.Equal(expected, GvkRadarScale.RingLineAlpha(0.30f, linePx), 5);
         }
 
         // The map ring is a circle on the ground round your ground point, the signal away along the ground, not where a

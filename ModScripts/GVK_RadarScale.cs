@@ -274,8 +274,14 @@ namespace GVK.Navigation
         public const double MIN_SIGNAL = 5.0;             // Below this the readout says 0 KM and there is no ring
         public const double SIGNAL_DOT = 0.00139;         // Signal ring dot per Radar Size, HUD X: 2 px at 150% on 1080p
         public const double SIGNAL_DOT_SPACING = 0.00417; // 6 px at 150% on 1080p
-        public const double SIGNAL_DOT_EDGE = 1.75;       // The dark square behind each dot, as a multiple of the dot
+        public const double SIGNAL_DOT_EDGE = 1.75;       // radar_dot.dds: its dark rim as a multiple of the grey disc
+        public const double SIGNAL_DOT_SPRITE = 1.25;     // The round dot is drawn this much past its rim's width so it weighs what the old squares did
         public const int SIGNAL_MIN_DOTS = 12;
+
+        // radar_ring_64/128/256.dds (tools/radar_rings.py): texture size and line width in texels, 1 px when drawn 64, 128, 256 px across
+        public static readonly int[] RING_TEXTURE_SIZE = { 256, 256, 512 };
+        public static readonly int[] RING_TEXTURE_LINE = { 4, 2, 2 };
+        public const double RING_INSET = 2.0; // Texels from the line's outer edge to the border
 
         /// <summary>
         /// The signal ring's radius as a fraction of the radar radius, or -1 when it is hidden: on foot (signal -1),
@@ -292,6 +298,36 @@ namespace GVK.Navigation
         {
             if (!(length > 0.0) || !(spacing > 0.0)) return 0;
             return Math.Max(SIGNAL_MIN_DOTS, (int)(length / spacing));
+        }
+
+        /// <summary>
+        /// The ring texture whose line lands nearest 1 px for a ring radiusPx pixels round, the sprite's width in pixels
+        /// that puts the line at that radius, and the line's width in pixels then.
+        /// </summary>
+        public static int RingTexture(double radiusPx, out double sizePx, out double linePx)
+        {
+            int best = 0;
+            sizePx = linePx = 0.0;
+            double bestMiss = double.MaxValue;
+            for (int i = 0; i < RING_TEXTURE_SIZE.Length; i++)
+            {
+                int n = RING_TEXTURE_SIZE[i], t = RING_TEXTURE_LINE[i];
+                double size = radiusPx * n / (n * 0.5 - t * 0.5 - RING_INSET);
+                double line = t * size / n;
+                double miss = Math.Abs(Math.Log(line));
+                if (!(miss < bestMiss)) continue;
+                best = i;
+                bestMiss = miss;
+                sizePx = size;
+                linePx = line;
+            }
+            return best;
+        }
+
+        /// <summary>The alpha that gives a line thinner than 1 px the same weight as a 1 px line at alpha.</summary>
+        public static float RingLineAlpha(float alpha, double linePx)
+        {
+            return linePx > 0.0 ? (float)Math.Min(1.0, alpha / Math.Min(1.0, linePx)) : alpha;
         }
 
         /// <summary>
