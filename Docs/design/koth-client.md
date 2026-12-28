@@ -5,7 +5,7 @@ covers:
   - ModScripts/GVK_ScreenLayer.cs
 scripts:
   - ModScripts/GVK_KothClient.cs: Client only: KOTH capture panel, zone boundary and fireworks from the GVK KOTH plugin
-checked: 2026-11-25
+checked: 2026-12-28
 ---
 
 # KOTH client (HUD panel, boundary, fireworks)
