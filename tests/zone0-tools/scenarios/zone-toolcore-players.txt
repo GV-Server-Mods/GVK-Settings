@@ -42,7 +42,7 @@ until player health<100 within=8
 press z1/GVK_LargeShipGrinder ToolCore_Shoot_Action_Off
 
 # Zone 1, drill.
-move player dr1/GVK_LargeBlockDrill+0,-1,-4.3
+move player dr1/GVK_LargeBlockDrill+0,-1,-4.0
 set player health=100
 press dr1/GVK_LargeBlockDrill ToolCore_Shoot_Action_On
 until player health<100 within=10

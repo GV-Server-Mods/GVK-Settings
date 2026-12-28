@@ -33,6 +33,8 @@ char player stop
 expect foe/LargeBlockBatteryBlock integrity=100
 remove foe
 
+# Empty the suit of what was ground off, or the second grinder does not fit.
+set player item:Component/SteelPlate=0 item:Component/Construction=0 item:Component/PowerCell=0 item:Component/Computer=0
 char player equip AngleGrinder2Item
 build own2 LargeBlockBatteryBlock at=player+0,1.6,-2.8 station noplate owner=player
 char player shoot ticks=300
