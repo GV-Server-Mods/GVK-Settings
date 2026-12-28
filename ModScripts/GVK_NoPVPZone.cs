@@ -39,6 +39,13 @@ namespace StarterGrinder
         private const double ZONE_0_RADIUS_SQ = ZONE_0_RADIUS * ZONE_0_RADIUS;
         private const double ZONE_2_RADIUS_SQ = ZONE_2_RADIUS * ZONE_2_RADIUS;
 
+        /// <summary>Metres: the longest ToolCore tool reach (Salvage Beam Turret in GVK_ToolCore_Tools).</summary>
+        private const double TOOL_REACH = 250.0;
+        private const double TOOL_OPEN_RADIUS_SQ = (ZONE_2_RADIUS - TOOL_REACH) * (ZONE_2_RADIUS - TOOL_REACH);
+
+        /// <summary>Top byte of a player identity id (Keen's ID_OBJECT_TYPE.IDENTITY); entity ids differ.</summary>
+        private const long IDENTITY_ID_TYPE = 2;
+
         /// <summary>Vanilla subtype id of the Tier 1 starter hand grinder.</summary>
         private const string BASIC_GRINDER_SUBTYPE = "AngleGrinder";
 
@@ -124,7 +131,6 @@ namespace StarterGrinder
             if (attackerEntity == null) return;
 
             IMyAngleGrinder handGrinder = attackerEntity as IMyAngleGrinder;
-            IMyShipGrinder shipGrinder = attackerEntity as IMyShipGrinder;
 
             // GLOBAL: T1 starter grinder anti-hack ("hydroman" fix).
             if (handGrinder != null && handGrinder.DefinitionId.SubtypeName == BASIC_GRINDER_SUBTYPE)
@@ -153,15 +159,8 @@ namespace StarterGrinder
 
             if (owner == 0) return; // unowned wrecks/debris: always salvageable
 
-            long grinderOwner = 0;
-            if (handGrinder != null)
-            {
-                grinderOwner = handGrinder.OwnerIdentityId;
-            }
-            else if (shipGrinder != null)
-            {
-                grinderOwner = shipGrinder.OwnerId != 0 ? shipGrinder.OwnerId : GridFirstOwner(shipGrinder.CubeGrid);
-            }
+            // Ship and ToolCore grinders (GVK_ToolCore_Tools) are both blocks, so both have their block's owner.
+            long grinderOwner = handGrinder != null ? handGrinder.OwnerIdentityId : ResolveOwner(attackerEntity);
 
             if (grinderOwner != 0 && owner == grinderOwner) return; // self-owned
             if (grinderOwner != 0 && SameFaction(owner, grinderOwner)) return; // allied
@@ -296,17 +295,23 @@ namespace StarterGrinder
         /// </summary>
         private void HandleCharacterDamage(IMyCharacter targetCharacter, ref MyDamageInformation info)
         {
-            // No attacker entity (AttackerId 0) = pure environment: always allowed.
+            // ToolCore tools credit a hit on a character to the tool owner's identity, not to an entity.
             IMyEntity attacker = GetAttacker(info.AttackerId);
-            if (attacker == null) return;
+            long toolOwner = attacker == null && info.AttackerId >> 56 == IDENTITY_ID_TYPE ? info.AttackerId : 0;
+            // Neither (AttackerId 0) = pure environment: always allowed.
+            if (attacker == null && toolOwner == 0) return;
 
-            // Victim and attacker both in Zones 2-3: vanilla rules
-            int zone = ProtectedZone(targetCharacter.GetPosition());
-            if (zone >= 2 && ProtectedZone(AttackerPosition(attacker)) >= 2) return;
+            // Victim and attacker both in Zones 2-3: vanilla rules. A ToolCore hit names no tool, so its whole reach must be there.
+            Vector3D victimPosition = targetCharacter.GetPosition();
+            int zone = ProtectedZone(victimPosition);
+            if (zone >= 2 && (attacker != null
+                    ? ProtectedZone(AttackerPosition(attacker)) >= 2
+                    : Vector3D.DistanceSquared(victimPosition, Z3_CENTER) <= TOOL_OPEN_RADIUS_SQ))
+                return;
 
             // Ownerless attacker = environment too: falling on terrain reports the VOXEL MAP as
             // the attacker (Keen passes the contact entity id; terrain resolves to owner 0).
-            long attackerOwner = ResolveOwner(attacker);
+            long attackerOwner = attacker != null ? ResolveOwner(attacker) : toolOwner;
             if (attackerOwner == 0) return;
 
             long victimId = targetCharacter.ControllerInfo != null
@@ -332,7 +337,7 @@ namespace StarterGrinder
             info.Amount = 0f;
         }
 
-        /// <summary>Attacking entity, or null for environment damage (AttackerId 0 or entity gone).</summary>
+        /// <summary>Attacking entity, or null (AttackerId 0, an identity id, or entity gone).</summary>
         private static IMyEntity GetAttacker(long attackerEntityId)
         {
             return attackerEntityId == 0 ? null : MyAPIGateway.Entities.GetEntityById(attackerEntityId);
