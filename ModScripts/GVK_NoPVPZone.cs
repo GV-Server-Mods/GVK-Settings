@@ -39,8 +39,9 @@ namespace StarterGrinder
         private const double ZONE_0_RADIUS_SQ = ZONE_0_RADIUS * ZONE_0_RADIUS;
         private const double ZONE_2_RADIUS_SQ = ZONE_2_RADIUS * ZONE_2_RADIUS;
 
-        /// <summary>Metres: the longest ToolCore tool reach (Salvage Beam Turret in GVK_ToolCore_Tools).</summary>
-        private const double TOOL_REACH = 250.0;
+        /// <summary>Metres: past the reach of any ToolCore tool that hurts players. Needs DamageCharacters off on the
+        /// Salvage Beam Turret (GVK_ToolCore_Tools), whose beam reaches 250 m.</summary>
+        private const double TOOL_REACH = 10.0;
         private const double TOOL_OPEN_RADIUS_SQ = (ZONE_2_RADIUS - TOOL_REACH) * (ZONE_2_RADIUS - TOOL_REACH);
 
         /// <summary>Top byte of a player identity id (Keen's ID_OBJECT_TYPE.IDENTITY); entity ids differ.</summary>
