@@ -33,187 +33,216 @@ commands:
   - /gvk rate: Cycle the HUD refresh rate
   - /gvk reset: Reset all navigation positions and preferences
   - /gvk settings: Open the navigation settings screen (also the Settings button on the satellite map)
+checked: 2026-12-28
 ---
 
 # Zone navigation HUD (`/gvk`)
 
-- **Drawn with the game's screen API** (SE 1.211: `MyScreenSpaceSprite`, `MyScreenSpaceText`, `MyModScreen`): the compass, zone bar, corner tactical radar, the satellite map, the settings screen and the [KOTH](koth-client.md) capture panel. The mod needs no other mod for its HUD. It used Text HUD API (Workshop 758597413) until 2026-11; that dependency, its F2 menu, the `/gvk ss` renderer switch and the billboard map are gone (merged into main and published 2026-11-23). A saved `UseScreenApi` in an old `GVK_ZoneNavConfig.xml` is skipped on load.
-  - Layout is in HUD units (-1..1, Y up, 2 = the whole window), the units the HUD had under Text HUD API. `GvkScreenLayer` converts them to the screen API's space (which covers a centred 4:3 box, not the window) through window pixels. The layout code fills a draw list at the HUD refresh rate; `Draw()` replays it every frame (compass, radar, zone bar).
-  - The screen API has no colour tags, so each coloured stretch of text is its own run placed after the last (`BeginRuns`, `AddRun`, `NewLine`).
-  - Text size: Text HUD API sized text by the window height alone (its `FontTexture.cs` and `ModHUDMessage.GetLength`), while the screen API's font follows the player's UI scale. `GvkScreenLayer.MeasureTextScale` keeps the old size: scale = 0.13854 × window height ÷ the screen API width of `0123456789NESW` at scale 1, re-measured when the window or UI scale changes (logged as `Screen API text scale`). At 2560×1440 and the owner's UI scale that is 0.689, the value measured in game against Text HUD API on 2026-11-22.
-  - The first tick with a player lays out the radar for the window (the zone bar's Radar Dock reads it even with the radar off) and names the map key loaded from the config.
-  - Screen API drawing doesn't hide with the HUD on its own, so `Draw()` skips while `Session.Config.MinimalHud` is set. A draw error logs and turns that layer (HUD, map screen or KOTH panel) off for the session; the game keeps running.
-  - **Satellite map as a game screen** (`GvkMapScreen`, a `MyModScreen`): while it is open it takes the mouse and keyboard, so the vehicle coasts, and it closes on Esc or the map key (the key that opened it must be let go first). If the game refuses the screen (four mod screens open), the player gets a notification. An error in the map's draw, input or build closes it at once (`CloseNow`, since a fading close of a screen opened that frame is lost) and keeps it off for the session (`FailMapScreen`); the settings screen does the same (`FailSettingsScreen`), and a refused settings screen also notifies. Each opening screen builds inside its own try, so an error is blamed on the screen it came from. Every open makes a new `GvkMapScreen` or `GvkSettingsScreen`: the game removes a closed screen a frame after `OnClosed`, and that removal would close a reopen on the same `MyModScreen` (its `DeliverClosed` doesn't check the host). The KOTH capture panel hides while the map is up, like the rest of the HUD (`KothClientData.MapOpen`). It draws the map through a view: mouse wheel zooms about the cursor from the whole map (1×) to 3×, the picture's limit, and a left-button drag pans; it reopens centred on the player at the last zoom. The map picture and KOTH rings are clipped to the frame (`BeginClip`), and markers outside the frame are left out so labels near an edge stay whole. Pointing at a marker or label shows its full name, what it is (GPS point; your, faction, hostile, NPC or neutral signal; KOTH open now or opens next; Alliance base site, trade station, scrap refinery, Alliance supply depot or Alliance carrier) and its distance. Right-click opens a small menu rather than acting at once, since stray clicks made piles of GPS points (owner, 2026-11-22): on empty map it marks the spot and asks "Add a GPS here?", on a GPS marker or label it names the GPS and offers **Hide**, **Delete** and **Cancel** (owner, 2026-11-24: "add the option to hide a GPS when you right click on it, so you can hide/delete/cancel"; signals, KOTH and known-site markers aren't GPS points). Hide turns the GPS's Show on HUD off (`SetShowOnHud`), so it leaves the map, compass and radar but stays in the GPS list; Delete removes it. Enter or the first button (Add GPS, or Hide) confirms; Cancel, a click elsewhere, the wheel or Esc closes the menu (Esc closes the menu before the map, through `OnCancelling`). An added GPS goes on the ground there as `Map Point N` (the next free N): the map projection run backwards gives the direction from the planet centre, then `MyPlanet.GetClosestSurfacePointGlobal` the ground. Hiding and deleting find the GPS again by name and position. The controls line sits on its own card under the frame, at text scale 0.62 (0.46 was too small to read).
-    - **Filter buttons** (owner, 2026-11-24: "can we put the satellite map filter options also on the satellite map view? I'd like them as little buttons or icons on the side"): a column of icon buttons on its own card docked to the right of the frame, one per Satellite Map setting except the map key: KOTH, Own & Faction Signals, Bases & Stations, Alliance Territory, Safety Zones, GPS Labels, Signal Labels, Stack Icons (`MAP_FILTER_IDS`). A click runs the same `DoSetting` as the settings row, so it saves and notifies, and the map redraws at once. On shows the icon white with a light bar on the left, off dims it; pointing at one shows "Setting: On/Off" to its left. The icons are white with a baked black outline like the site icons (`MapBtn_Signals`, `MapBtn_GpsLabels`, `MapBtn_SignalLabels`, `MapBtn_Stack`; KOTH reuses `POI_KOTH`, the crown, given the outline too (owner, 2026-11-24: "the crown icon needs the black outline"), and Bases & Stations `POI_SiteBase`). Alliance Territory and Safety Zones each have four states and an icon per state (below). They are drawn on the button layer, rebuilt every input frame with the Settings button, and once more without hover when the map closes, since its fade gets no input frames. Map labels that would run past the frame's right edge, under the buttons, go on the marker's left instead.
-  - **Settings screen** (`GvkSettingsScreen`, `/gvk settings` or the **Settings** button at the right end of the map header): every navigation setting, in tabs (General, Radar, Compass, Satellite Map, Performance). Click a row to toggle or cycle it through the same methods the chat commands use, so each change saves and notifies. Position rows are sliders: press on the track and drag; the radar or compass moves live and saves once on release. Map Key: click, then press the new key (with any Shift, Ctrl or Alt); Esc or a click cancels, and mouse buttons and modifiers alone are ignored. Snap Position reads Custom when the element is not at a preset. Factory Reset needs a second click. Esc or Close shuts it. Opened from the map (its button, or `/gvk settings` while the map is up), it closes the map and reopens it with the same view on close: a new game screen hides the one under it, and the HUD isn't drawn while the map is up, so the sliders' live move would be out of sight. It replaced the Text HUD API F2 menu (owner, 2026-11-22: "yes settings screen, I'd like a button in the = satellite map to get to the settings too").
-- **Top-Center Tactical Compass Ribbon**:
-  - Full $360^\circ$ planetary heading tape (N, NE, E, SE, S, SW, W, NW and degree marks) projected along Pertam's local horizon.
-  - **Horizon Bearing Tracking with Tactical HUD Icons**:
-    - **GPS Waypoints (`marker_gps`)**: Displays personal GPS waypoints set to "Show On HUD" using the custom dot icon in their exact user-configured GPS colors.
-    - **Active Radio Broadcasts (Antennas & Beacons)**: Automatically tracks broadcasting signals within communication range using dynamic elevation icons (`signal_up`, `signal_level`, `signal_down`) with color-coded faction standing:
-      - 🟢 **Friendly / Faction**: Green
-      - 🔵 **Personal Grids**: Light blue (the Own colour)
-      - 🔴 **Hostile NPCs & Enemy Grids**: Red
-      - ⚪ **Neutral NPCs, Neutral Players, Unowned Grids and Derelicts**: White
-    - **Dynamic Distance Badges**: High-readability distance readouts (e.g., `1.2k`, `15k`) dynamically centered below each icon in its matching marker color, with waypoint icons integrated on the numeric bearing line.
-- **Unified Top-Right Tactical Radar & Zone HUD**:
-  - **Live Corner Radar (Top-Right)**: until 2026-11-25 the corner minimap could also show the whole map (Strategic Map, "SECTOR MAP"); the owner dropped it ("I kinda want to disable the minimap feature and just leave it as the radar on the player hud"), with its Mode, Alliance Territory and Safety Zones rows and its own `/gvk radar` (Tactical/Strategic). Saved `MinimapMode`, `ShowMinimapTerritories` and `ShowMinimapZones` in an old config are skipped on load. Players see "radar" everywhere (owner, 2026-11-25: "I don't want to leave traces of the old minimap"): `/gvk radar` turns it on and off (was `/gvk minimap`), and its settings and notices say Radar. Code names and saved config keys keep the old name (`showMinimap*`, `ShowMinimap*`, `MinimapScale`), so saved settings carry over.
-    - **Tactical Vector Radar**: Player-centered combat vector radar with:
-      - **Camera-Facing Orientation & High-Visibility Player Reticle**: The radar aligns directly to your live camera view / line-of-sight in real time. Your heading is an enlarged **chevron in steady pale blue** (the Own colour halfway to white, the bright half of the old pulse; owner, 2026-12-26: stop the flashing, keep a colour that stands out) over a black backing. It points the way the seat or remote control you drive from faces, which is the way the movement keys push you (`MyShipController` turns input by the control block's facing), not the grid's pivot; on foot, your body. While you control a turret from a seat it keeps the seat's heading (the controlled block is then the turret, but a seated pilot is the cockpit's child, `MyCockpit.AttachPilot`); at a terminal on foot, your body. The satellite map's arrow uses the same heading (`GetPlayerHeadingForward`). Own-grid cockpit and antenna waypoints (< 30m) are automatically suppressed to keep the center reticle 100% clutter-free.
-      - **Dynamic FOV View Cone ("V" Indicator)**: Two razor-thin tactical cyan HUD rays (`0.0008f`) radiate upward from the center crosshair out to the radar perimeter, forming an authentic avionics "V" frustum that precisely tracks your camera's active on-screen viewport. Dynamically widens and narrows in real time with your in-game Field of View and camera/sniper/turret zoom levels! Any contact inside the "V" is directly visible through your windshield/screen.
-      - **Range (hub #918, owner, 2026-12-26)**: a slider on the settings screen's Radar tab, 1 to 40 km in 0.5 km steps, sets the outer edge in both views (`GvkRadarScale`). The owner raised the floor from 0.5 to 1 km and the top from 30 to 40 km the same day; a saved 0.5 km loads as 1 km. `/gvk range <km>` takes any value in those limits to the nearest 100 m. The **range key** (default `\`, OemPipe, free in the game's default bindings in `MySandboxGame`; `-` is the controls menu) and a bare `/gvk range` step through 1.5, 3, 5, 10, 20, 30 and 40 km, from a slider value to the next stop up; the key adds no notification, since the edge ring's number shows the new range (a bare `/gvk range` notifies). The key works only while the radar shows. It is rebound on the Radar tab like the map key and can't be the map key's binding; a config whose map key was already on `\` keeps it there, and the range key starts unbound (`None`) until the player sets one. Both labels show OemPipe as `\`, not the game's name `Pipe`. Contacts beyond the range (up to 100 km) sit on the edge ring, dimmed.
-      - **Expanded Close Range**: an On/Off row on the Radar tab, saved as `RadarScale` (1 = on), the only other view. It spreads the middle of the radar out: a contact plots at the square root of its share of the range (a quarter of the range sits halfway out), so close contacts get room without the far ones bunching at the edge. A true log curve was tried and dropped (owner, 2026-12-26): equal rings crowd the edge on it. Nothing on the radar names the view; the ring numbers show it. The old `/gvk log` command is gone; the row is the switch.
-      - **Range rings**: drawn in code, at most 4 including the edge, at equal round steps that follow the range, the same rings in both views (owner, 2026-12-26: "adjusting the rings in round increments too, not more than so many rings at a time in the radar regardless of linear or log"). `RadarGrid.dds` keeps its edge ring, crosshair, ticks and heading mark; its fixed inner rings (radius 78 and 157 of 256 px) were erased on 2026-12-26. Markers plot against the picture's edge ring (235.5 of 256 px), so a contact at the range sits on it. Each inner ring is one sprite of a ring texture in Keen cyan at 30%, about as faint as the picture's own lines (owner, item 441, 2026-12-27: "Round dots and smooth rings", then "Build it as shown"). There are three textures with mipmaps (`radar_ring_64/128/256.dds`, made by `tools/radar_rings.py`): 256 px with a 4-texel line, 256 px with 2 and 512 px with 2, a 1 px line when drawn 64, 128 and 256 px across. `GvkRadarScale.RingTexture` picks the one whose line lands nearest 1 px for the ring's size, so lines run 0.8 to 1.2 px wide, and `RingLineAlpha` raises the alpha of a line under 1 px so it keeps the same weight. Until then each ring was a chain of 1 px rotated rectangles (24 to 57 per ring), which stair-stepped (owner: "the circles on the radar seem a little choppy"). The step is the first, of those at least a quarter of the range, that divides the range evenly: 0.25, 0.5, 1, 2, 2.5, 5 or 10 km first, then 1.5, 3, 4, 6 or 7.5 km. When none does, it is the step that fits the most rings, and a ring less than three quarters of a step inside the edge is left out so none crowds it (7 km: 2, 4, 7).
-      - **Ring numbers**: each ring's distance in km, the edge's included, sits on the line behind your arrow where the ring crosses it, in the SIG readout's size and grey (owner's pick, concept 3 of the 2026-12-26 mockups). The edge number gives the range, so the corners carry no range or ring text. A number that would come within 3 px (6 px from 2160 lines up) of the number outside it, or of the arrow, is left off; the edge number always stays (`GvkRadarScale.ShownNumbers`). Numbers are laid out again only when the range, view, text size or window changes, and drawn before the contacts, which stay on top.
-      - **Compass needles** (owner's pick of the 2026-12-26 mockups, column A of v7): a slim red tip for north and a white one for south ride just outside the edge ring, pointing outward, and go round as the view turns, in both views. North is where the compass ribbon reads N and the top of the map, the planet's -Y pole (`GvkRadarScale.NorthAngle`, unit-tested against the ribbon's own north); at a pole they are left off. Each is 12.5 × 8 px at 150% on 1080p, outline included (`GvkRadarScale.NEEDLE_LENGTH`, `NEEDLE_WIDTH`, in radii, so they scale with Radar Size), 2 px off the ring (`NEEDLE_GAP`, at least 1 px). `GvkRadarScale.PlaceNeedle` steps a tip further out only to clear the heading triangle (`RadarGrid.dds` columns 250-262, rows 6-18) or the edge number, and shortens it where the card edge would cut it; ring numbers never move. A long SIG readout (`12.5 KM SIG`) reaches over the ring's top left, so a tip there (21 to 27° left of the top on 16:9, 5 to 35° on 5:4) sits just inside the ring instead, still pointing outward. On 5:4 windows the readout reaches the ring itself, and from about 7 to 14° left of the top no spot clears it: the tip keeps its outside spot and the readout draws over it. Texture `Textures/HUD/radar_needle.dds` (material `radar_needle`), made by `tools/radar_needle.py`. Drawn before the contacts, which stay on top. Unit tests check every slider step, every 2° and with and without the SIG readout at seven window sizes and every Radar Size: on the card, at least 60% long, clear of the heading mark and the edge number, and clear of the readout except in that 5:4 corner.
-      - **Signal ring** (a player's idea, owner's picks of the v8 mock-ups, 2026-12-27; hub #918): a dotted ring in the SIG readout's grey at your signal radius, with no label, so contacts inside it are in reach of your broadcast and contacts outside it aren't. Each dot is one sprite of `radar_dot.dds` (32 px with mipmaps, `tools/radar_rings.py`): a round white disc tinted grey, on a dark rim (alpha 230) 1.75 times its width (`SIGNAL_DOT_EDGE`), drawn 1.25 times the rim's width (`SIGNAL_DOT_SPRITE`) so it weighs what the old squares did: about 4.4 px across at 150% on 1080p, 6 px apart (`GvkRadarScale.SIGNAL_DOT`, `SIGNAL_DOT_SPACING`, scaled with Radar Size), about 100 round the edge ring and at least 12. Until item 441 (owner, 2026-12-27) each dot was a grey square on a dark square, which looked lumpy as the squares landed on different pixels. At 1080p the round dot is small enough to read as a soft round blob; it is crisper at 1440p and on the map. It plots like a contact (`GvkRadarScale.SignalRingFraction`), so Expanded Close Range moves it out too. It is hidden on foot, with nothing broadcasting (under 5 m, where the readout says `0 KM SIG`) and when the signal is past the range (owner: "past radar range is hidden"); a signal exactly at the range sits on the edge ring. Drawn under the ring numbers (owner: "number on top of the dotted line"), the needles, SIG and the contacts, with no gap at a number: a 7.4 km signal on a 10 km radar falls within 1 px of the 7.5 ring and its dots run under the 7.5. A 400 m signal on a 10 km radar is under the arrow in the normal view. One setting, **Signal Ring (radar and map)** on the Radar tab (`ShowSignalRing`, default on; the tab now has 16 rows), turns it off on the radar and the satellite map together. Mock-ups: `reference/GVK_Settings/radar-options/v8-signal-ring-*.png`; round dots and ring textures, today beside the build, drawn as the game samples them: `reference/GVK_Settings/radar-rings/rings-1080p.png`, `rings-1440p.png`, `rings-textures.png`.
+A client HUD for finding your way on Kharak: a compass ribbon, a zone status bar, a corner radar, a full-screen satellite map and a settings screen. It needs no other mod, plugin or LCD. `GVK_ZoneNavCommand.cs` does the layout, input and drawing; the other scripts in the front matter hold what their lines say.
 
-        <details><summary>Rings and numbers at every range (1920×1080, Radar Size 150%)</summary>
+## Drawing and screens
 
-        | Range (km) | Rings (km) | Numbers, normal view | Numbers, Expanded Close Range |
-        | --- | --- | --- | --- |
-        | 1 | 0.25, 0.5, 0.75, 1 | 0.25, 0.5, 0.75, 1 | 0.25, 0.5, 0.75, 1 |
-        | 1.5 | 0.5, 1, 1.5 | 0.5, 1, 1.5 | 0.5, 1, 1.5 |
-        | 2 | 0.5, 1, 1.5, 2 | 0.5, 1, 1.5, 2 | 0.5, 1, 1.5, 2 |
-        | 2.5 | 1, 2.5 | 1, 2.5 | 1, 2.5 |
-        | 3 | 1, 2, 3 | 1, 2, 3 | 1, 2, 3 |
-        | 3.5 | 1, 2, 3.5 | 1, 2, 3.5 | 1, 2, 3.5 |
-        | 4 | 1, 2, 3, 4 | 1, 2, 3, 4 | 1, 2, 3, 4 |
-        | 4.5 | 1.5, 3, 4.5 | 1.5, 3, 4.5 | 1.5, 3, 4.5 |
-        | 5 | 2.5, 5 | 2.5, 5 | 2.5, 5 |
-        | 5.5 | 1.5, 3, 5.5 | 1.5, 3, 5.5 | 1.5, 3, 5.5 |
-        | 6 | 2, 4, 6 | 2, 4, 6 | 2, 4, 6 |
-        | 6.5 | 2, 4, 6.5 | 2, 4, 6.5 | 2, 4, 6.5 |
-        | 7 | 2, 4, 7 | 2, 4, 7 | 2, 4, 7 |
-        | 7.5 | 2.5, 5, 7.5 | 2.5, 5, 7.5 | 2.5, 5, 7.5 |
-        | 8 | 2, 4, 6, 8 | 2, 4, 6, 8 | 2, 4, 6, 8 |
-        | 8.5 | 2.5, 5, 8.5 | 2.5, 5, 8.5 | 2.5, 5, 8.5 |
-        | 9 | 3, 6, 9 | 3, 6, 9 | 3, 6, 9 |
-        | 9.5 | 2.5, 5, 7.5, 9.5 | 2.5, 5, 7.5, 9.5 | 2.5, 5, 9.5 |
-        | 10 | 2.5, 5, 7.5, 10 | 2.5, 5, 7.5, 10 | 2.5, 5, 7.5, 10 |
-        | 10.5 | 3, 6, 10.5 | 3, 6, 10.5 | 3, 6, 10.5 |
-        | 11 | 3, 6, 11 | 3, 6, 11 | 3, 6, 11 |
-        | 11.5 | 3, 6, 9, 11.5 | 3, 6, 9, 11.5 | 3, 6, 9, 11.5 |
-        | 12 | 3, 6, 9, 12 | 3, 6, 9, 12 | 3, 6, 9, 12 |
-        | 12.5 | 4, 8, 12.5 | 4, 8, 12.5 | 4, 8, 12.5 |
-        | 13 | 4, 8, 13 | 4, 8, 13 | 4, 8, 13 |
-        | 13.5 | 4, 8, 13.5 | 4, 8, 13.5 | 4, 8, 13.5 |
-        | 14 | 4, 8, 14 | 4, 8, 14 | 4, 8, 14 |
-        | 14.5 | 4, 8, 14.5 | 4, 8, 14.5 | 4, 8, 14.5 |
-        | 15 | 5, 10, 15 | 5, 10, 15 | 5, 10, 15 |
-        | 15.5 | 4, 8, 12, 15.5 | 4, 8, 12, 15.5 | 4, 8, 12, 15.5 |
-        | 16 | 4, 8, 12, 16 | 4, 8, 12, 16 | 4, 8, 12, 16 |
-        | 16.5 | 5, 10, 16.5 | 5, 10, 16.5 | 5, 10, 16.5 |
-        | 17 | 5, 10, 17 | 5, 10, 17 | 5, 10, 17 |
-        | 17.5 | 5, 10, 17.5 | 5, 10, 17.5 | 5, 10, 17.5 |
-        | 18 | 6, 12, 18 | 6, 12, 18 | 6, 12, 18 |
-        | 18.5 | 5, 10, 18.5 | 5, 10, 18.5 | 5, 10, 18.5 |
-        | 19 | 5, 10, 15, 19 | 5, 10, 15, 19 | 5, 10, 19 |
-        | 19.5 | 5, 10, 15, 19.5 | 5, 10, 15, 19.5 | 5, 10, 15, 19.5 |
-        | 20 | 5, 10, 15, 20 | 5, 10, 15, 20 | 5, 10, 15, 20 |
-        | 20.5 | 6, 12, 20.5 | 6, 12, 20.5 | 6, 12, 20.5 |
-        | 21 | 6, 12, 21 | 6, 12, 21 | 6, 12, 21 |
-        | 21.5 | 6, 12, 21.5 | 6, 12, 21.5 | 6, 12, 21.5 |
-        | 22 | 6, 12, 22 | 6, 12, 22 | 6, 12, 22 |
-        | 22.5 | 7.5, 15, 22.5 | 7.5, 15, 22.5 | 7.5, 15, 22.5 |
-        | 23 | 6, 12, 18, 23 | 6, 12, 18, 23 | 6, 12, 18, 23 |
-        | 23.5 | 6, 12, 18, 23.5 | 6, 12, 18, 23.5 | 6, 12, 18, 23.5 |
-        | 24 | 6, 12, 18, 24 | 6, 12, 18, 24 | 6, 12, 18, 24 |
-        | 24.5 | 7.5, 15, 24.5 | 7.5, 15, 24.5 | 7.5, 15, 24.5 |
-        | 25 | 7.5, 15, 25 | 7.5, 15, 25 | 7.5, 15, 25 |
-        | 25.5 | 7.5, 15, 25.5 | 7.5, 15, 25.5 | 7.5, 15, 25.5 |
-        | 26 | 7.5, 15, 26 | 7.5, 15, 26 | 7.5, 15, 26 |
-        | 26.5 | 7.5, 15, 26.5 | 7.5, 15, 26.5 | 7.5, 15, 26.5 |
-        | 27 | 7.5, 15, 27 | 7.5, 15, 27 | 7.5, 15, 27 |
-        | 27.5 | 7.5, 15, 27.5 | 7.5, 15, 27.5 | 7.5, 15, 27.5 |
-        | 28 | 7.5, 15, 28 | 7.5, 15, 28 | 7.5, 15, 28 |
-        | 28.5 | 7.5, 15, 22.5, 28.5 | 7.5, 15, 22.5, 28.5 | 7.5, 15, 28.5 |
-        | 29 | 7.5, 15, 22.5, 29 | 7.5, 15, 22.5, 29 | 7.5, 15, 22.5, 29 |
-        | 29.5 | 7.5, 15, 22.5, 29.5 | 7.5, 15, 22.5, 29.5 | 7.5, 15, 22.5, 29.5 |
-        | 30 | 10, 20, 30 | 10, 20, 30 | 10, 20, 30 |
-        | 30.5 | 10, 20, 30.5 | 10, 20, 30.5 | 10, 20, 30.5 |
-        | 31 | 10, 20, 31 | 10, 20, 31 | 10, 20, 31 |
-        | 31.5 | 10, 20, 31.5 | 10, 20, 31.5 | 10, 20, 31.5 |
-        | 32 | 10, 20, 32 | 10, 20, 32 | 10, 20, 32 |
-        | 32.5 | 10, 20, 32.5 | 10, 20, 32.5 | 10, 20, 32.5 |
-        | 33 | 10, 20, 33 | 10, 20, 33 | 10, 20, 33 |
-        | 33.5 | 10, 20, 33.5 | 10, 20, 33.5 | 10, 20, 33.5 |
-        | 34 | 10, 20, 34 | 10, 20, 34 | 10, 20, 34 |
-        | 34.5 | 10, 20, 34.5 | 10, 20, 34.5 | 10, 20, 34.5 |
-        | 35 | 10, 20, 35 | 10, 20, 35 | 10, 20, 35 |
-        | 35.5 | 10, 20, 35.5 | 10, 20, 35.5 | 10, 20, 35.5 |
-        | 36 | 10, 20, 36 | 10, 20, 36 | 10, 20, 36 |
-        | 36.5 | 10, 20, 36.5 | 10, 20, 36.5 | 10, 20, 36.5 |
-        | 37 | 10, 20, 37 | 10, 20, 37 | 10, 20, 37 |
-        | 37.5 | 10, 20, 30, 37.5 | 10, 20, 30, 37.5 | 10, 20, 37.5 |
-        | 38 | 10, 20, 30, 38 | 10, 20, 30, 38 | 10, 20, 38 |
-        | 38.5 | 10, 20, 30, 38.5 | 10, 20, 30, 38.5 | 10, 20, 30, 38.5 |
-        | 39 | 10, 20, 30, 39 | 10, 20, 30, 39 | 10, 20, 30, 39 |
-        | 39.5 | 10, 20, 30, 39.5 | 10, 20, 30, 39.5 | 10, 20, 30, 39.5 |
-        | 40 | 10, 20, 30, 40 | 10, 20, 30, 40 | 10, 20, 30, 40 |
+- Everything draws with the game's screen API (SE 1.211), as does the [KOTH](koth-client.md) capture panel. Layout is in HUD units (-1..1, Y up, 2 = the whole window); `GvkScreenLayer` converts to the API's space, which covers a centred 4:3 box.
+- The API has no colour tags: each colour in a line is its own text run (`BeginRuns`, `AddRun`).
+- Text is sized by window height, not the player's UI scale (`GvkScreenLayer.MeasureTextScale`). Zone bar lines shrink to fit narrow windows.
+- The HUD hides with the game's minimal HUD. A draw or build error turns that layer (HUD, map, settings or KOTH panel) off for the session and logs it.
+- The map and settings are `MyModScreen`s, a new object each time they open (the game's delayed removal of a closed one would also close a reopen). The map takes mouse and keyboard, so **the vehicle coasts while it is open**. The game allows four mod screens; a refused screen notifies the player.
+- Background data (GPS, signals, sites, zone) is scanned every 100 ticks. Drawing is rebuilt at the HUD refresh rate (default 12 Hz; 6 to 60 Hz).
+- Cards are Keen's HUD slate blue at the player's HUD Background Opacity.
+- Settings save to `GVK_ZoneNavConfig.xml`. The radar's code names and config keys still say `minimap`, so saved settings carry over.
 
-        </details>
+## Zones
 
-        The table is what `GvkRadarScale` gives; a unit test (`tests/GVKSettings.Tests`, `DesignDocRingTableMatchesTheCode`) reads it and fails when the two differ. The tests also check the owner's examples (3 km: 1, 2, 3; 8 km: 2, 4, 6, 8; 12 km: 3, 6, 9, 12; 20 km: 5, 10, 15, 20; 30 km: 10, 20, 30; 40 km: 10, 20, 30, 40), at most 4 rings with the edge last at every slider step, and that at every step in both views, at seven window sizes from 1280×1024 to 3840×2160 and every Radar Size, the shown numbers clear each other and the arrow and the edge number stays on the card.
-        - Broadcast radio contacts (beacons and antennas) dynamically update their tactical icons based on true spherical planetary elevation relative to your vehicle (comparing radial altitude from Pertam's core, preventing planetary curvature from incorrectly flagging distant airborne contacts as 'below'):
-          - **Upward Arrow** (`signal_up`): Target is $> 200\text{ m}$ above you.
-          - **Equal Icon** (`signal_level`): Target is within $\pm 200\text{ m}$ altitude of you.
-          - **Downward Arrow** (`signal_down`): Target is $> 200\text{ m}$ below you.
-        - Faction relation colors (Allied green, Enemy red, Neutral white, Self light blue) remain active to show alignment, while GPS waypoints continue using their distinct GPS marker dots.
-        - **Subtle Drop Shadow & Contrast Halo**: Every HUD contact texture (`signal_up`, `signal_down`, `signal_level`, `nav_arrow`, and custom `marker_gps` dot) features an avionics-grade soft black drop shadow halo. This guarantees instant, crystal-clear readability against blinding desert sands, harsh sunlight, terrain clutter, and night skies alike.
-      - **Local Tangent Projection**: Projects true relative distances along Pertam's local horizon plane.
-      - **Perimeter Zone Direction Vectors**: Tactical vector rays spin around the outer 1/3rd perimeter ring of the radar (leaving the center 2/3rds completely unobscured for CQB contacts and reticles) in the accent color of the nearest lower zone (the zone colours from the **Colors** setting), dynamically rotating with your live camera view and vehicle heading.
-    - **Zone Status Panel**: Shows your zone from the MES zone spheres (`ClassifyZone`). Zone 0 wins where it overlaps Zone 1; otherwise the highest sphere you are inside wins. Outside every sphere (the sky just past the Zone 0 edge) counts as Zone 1, as in `GVK_NoPVPZone.cs` and the production limits.
-    - **SIG readout** (hub #918, owner, 2026-12-26): top left of the radar card, how far your own grid can be seen, distance first, then SIG: `7.4 KM SIG` (it read `SEEN 7.4 KM` until the owner's change later that day), the radar's only corner text. It is the largest radius among the working beacons (on and powered) and broadcasting antennas on the grid you control and every grid joined to it by rotor, piston, connector or landing gear (`GridLinkTypeEnum.Physical`), the group GV Beacon Signatures pools: it turns off every smaller beacon in the group and puts the combined signature on the largest one, so a rover docked to a carrier reads the carrier's broadcast, not `0 KM SIG` (review of 2026-12-26). The radar still hides markers only for your own construct (`IsSameConstructAs`), so a docked rover shows on the carrier's radar as before. The readout is re-read every background scan (100 ticks, about 1.7 s) and at once when you get into or out of a seat. It reads `400 M SIG` under a kilometre and `0 KM SIG` with nothing broadcasting, and isn't shown on foot (the suit's own antenna is not counted), so on foot the radar shows no unit. Through a remote control it is the controlled grid's. Plain grey text: no icon, colour change or flashing (owner, 2026-12-26: "there are a lot of signals and adding to the entropy with more alerts and buzzers and flashing icons probably isn't going to help").
-    - **Dynamic HUD Background Transparency & Palette**: All HUD element background cards (compass ribbon, zone status panel, tactical radar box, full satellite map frame, and map header) are rendered in Keen's signature HUD slate blue (`#29363E` / `RGB 41, 54, 62`) and automatically match the player's native Space Engineers **HUD Background Opacity** game setting in real time.
-    - **Settings screen**: `/gvk settings` (see above), with each value shown in colour on its row.
-    - **Colors** (owner, 2026-11-24: "I'd hate to be RG colorblind, can we build out the colors to have some standardized colorblind options in the settings for the entire mod's map/compass/minimap/radar?"): a General-tab setting, saved as `ColorPalette`, picks one of three palettes (`GvkPalette` in `GVK_Palette.cs`) for every relation, site, territory, KOTH and zone colour on the map, compass, radar, zone bar and KOTH panel and sphere, the settings screen's On/Off values (the Friendly and Hostile colours) and the default Kharak GPS points as they are added. Each meaning has one colour everywhere (owner, 2026-11-25: "the compass, hud, and map all have slightly different colors for the same things. I want it consistent and distinct"). **Standard**: own (117,201,241), friendly (101,178,90) and hostile (227,62,63) are the vanilla HUD's signal-marker colours (`MyHudMarkerRender`), so our markers match Keen's; KOTH violet (195,75,255); Zone 1 yellow (255,255,0), Zone 2 orange (240,150,15). **Red-green safe** (protanopia, deuteranopia): own light blue, friendly blue, hostile dark orange, KOTH pink-red; Zone 1 grey-teal, Zone 2 yellow. **Blue-yellow safe** (tritanopia): own steel blue, friendly green, hostile red, KOTH violet; Zone 1 grey, Zone 2 pink. Neutral is white in all three, for neutral players, unowned grids and neutral NPCs alike, as in vanilla (owner, 2026-11-25; until then neutral NPCs had their own amber, too close to Zone 2, and the tooltip still says "NPC signal"). Each zone has one colour for its name, line, band and bar, and Zone 0 is always the Friendly colour and Zone 3 the Hostile one (owner, 2026-11-25: "use one red", "make the greens consistent (friendly and Z0)"). The colours were picked by simulating each deficiency (Machado 2009, full severity) and keeping every pair far apart by CIEDE2000, each colour kept in its meaning's colour family: at least 24 in Standard (own against white), 17 in Red-green safe, 21 in Blue-yellow safe. Before this review the closest pairs were 7, 5 and 5 (Standard: NPC amber against Zone 2; the others: neutral white against a near-white Zone 1), and Standard's KOTH orange sat 14 from Zone 2. Signal and site colours are set at scan time, so a change rescans on the next tick. GPS points the player already has keep their colours, and the zones baked into the map picture keep theirs.
-    - **Screen chrome** (`GvkUi` in `GVK_Palette.cs`, 2026-11-25): colours that carry no meaning, the same in every palette, one copy each where every view had its own near-identical ones: Keen's UI cyan (187,233,246) for the radar grid, FOV lines, selection bars and settings choices; one title yellow (255,220,0) for screen titles, compass cardinals and settings values; one text and one dim-text grey; one panel, header and button set. Your player arrow on the radar and map is steady pale blue, the Own colour halfway to white (hub #918, 2026-12-26; it pulsed between those two from 2026-11-25, and before that was gold, the same as Zone 1). Space ([ SPAAAAAACE!!! ]) is magenta (255,80,255) in the zone bar, the map header and the accents; it was pure magenta in two of the three places. Title yellow sits close to Standard's Zone 1 yellow and Space close to the violet KOTH colour, but neither is a marker colour.
-    - **Modular Radar Visuals**: Full toggles for **Zone Direction Vectors** and **Camera Frustum FOV Cone** on the settings screen and in the config.
-    - **Tactical Chat Commands**:
-      - `/gvk` or `/gvk help` - Status line and command list in chat
-      - `/gvk settings` - Open the settings screen
-      - `/gvk map` - Open the satellite map (same as the map key, default `=`)
-      - `/gvk radar` - Toggle the corner radar
-      - `/gvk range [km]` - Radar range, 1 to 40 km (without a number: the next of 1.5, 3, 5, 10, 20, 30, 40 km, as the range key does)
-      - `/gvk compass` - Toggle Compass ribbon
-      - `/gvk zone` - Cycle Zone telemetry dock (Radar / Compass / Off)
-      - `/gvk gps` - Restore the default Kharak GPS points
-      - `/gvk rate` - Cycle HUD refresh rate (12, 15, 30, 60, 6, 10 Hz)
-      - `/gvk reset` - Factory reset all navigation positions and preferences
-    - **Persistent Client Configuration**: All player preferences (Radar visibility, Expanded Close Range, Radar range, Radar Size, Compass ribbon, Zone status bar, and visual vector toggles) automatically save to local storage (`GVK_ZoneNavConfig.xml`) and persist seamlessly across world reloads, server restarts, and game reconnects.
-  - **Docked Zone Telemetry Status Panel**:
-    - Docked directly above the radar card in the top-right corner (Radar Dock) or under the compass (Compass Dock), leaving the upper-center area below the compass completely clear for WeaponCore target lock and lead indicator HUDs.
-      - **Zone 2**: Orange `[ ZONE 2: OPEN PVP ]` (was "CONTESTED (PVP)" until 2026-11-24, renamed so "Contested" can mean overlapping alliance territory) | `Crossroads: 41.3 km | Z3 Border in: 8.7 km`
-      - **Zone 3**: Red `[ ZONE 3: GAALSIEN HEART ]` | `Crossroads: 54.2 km | Core Dist: 12.8 km`
-    - **Alliance territory in the title** (owner, 2026-11-24: "rather than saying 'galsien heart' or 'contested PVP' maybe we put the alliance ownership there instead?"): inside an alliance territory the nickname gives way to the alliance, `[ ZONE 2: <ALLIANCE NAME> ]`, the name in the player's standing colour and the brackets in the zone colour. The tag stands in when the name won't fit; where territories overlap, each tag, split by ` / `. Outside every territory the zone keeps its nickname.
-    - **Fits narrow windows**: text is sized by window height, so on a 4:3 window (1440×1080) the title ran past the bar's right edge (owner, 2026-11-24). Each line now shrinks to the bar's width when it would overflow (`GvkScreenLayer.FitRuns`).
-    - **Radar Size and Compass Size** step 75, 100, 125, 150, 175, 200% (175 and 200 added 2026-11-24 for low resolutions; owner: "We might need a larger multiplier than 150%"). Radar Size defaults to 150% (owner, 2026-12-26); a saved config still on 100% moves up once (`RadarSizeVersion`), and a player who picks 100% after that keeps it. The arrow and text keep their proportion to the radar at every size.
-- **Interactive Full-Screen Satellite Map (`=` key / `/gvk map`)**:
-  - Toggled with the map key (default **`=`**, remappable on the settings screen's Satellite Map tab) or `/gvk map`, with zero plugin or LCD screen requirements. The default was `M` until 2026-11-22, which clashed with mirror mode; `=` is free in the game's default bindings and on 60% keyboards. A saved config still on `M` from before then moves to `=` once (`MapKeyVersion`).
-  - **Map picture** (`KharakMercator.dds`, 4096 x 2048, BC7 with mipmaps; owner, 2026-11-24: rebuild it "with all of the latest roads using a similar topographical style however without the roads all stretched out", without the baked zones and store dots): built from the planet's own data files by `tools/kharak_map.py` (`python tools/kharak_map.py <GVK_Pertam_Planet>/Content/Data/PlanetDataFiles/PertamKharak --out KharakMercator.png`, then the Mod SDK's `texconv -f BC7_UNORM -m 0`). The cube-map lookup is Merii's (`planet_map.py`). Colour by altitude fitted to the old hand-made map, light shading from the north-west, contours every 125 m with a heavier line every 500 m at ±250, ±750 and 1250 m, shifted off the round numbers so the plains' own 0 m line stays light (owner, 2026-11-24: 100 m "got the dried riverbeds but it also felt busy", tried 150 m, then "try 125m with every 4th line being heavy"; kept the shift: "we'll roll with what you got there"). Contours are drawn at 90% and the heavy ones at 100% (`CONTOUR_ALPHA`, `CONTOUR_INDEX_ALPHA`; `--contour-alpha`, `--index-alpha`); they were 55% and 80%, which read grey at 1x zoom (owner, 2026-11-25: "all topographical lines are grey instead of black"; picked "Stronger lines"). Roads (material value 225) are thinned to centre lines on each cube face at full resolution, so junctions keep their painted shape (owner: an early build drew a triangle junction as "this ugly circle thing"), then drawn 130 m wide everywhere, their painted width. Nothing the HUD draws live is baked in: no zones, stores or ores. `--heights` adds spot heights and contour numbers; tried and kept off for the in-game map for now (owner, 2026-11-24: "lets save that but keep them off for now"). At 3x zoom on a 1080p screen the picture is about 1:1. Heights are metres from the 30 km radius.
-  - **Real-Time "You Are Here" Blip**: your arrow in steady pale blue (it blinked until 2026-12-26), pointing the way your seat faces, tracking spherical lat/long on Pertam.
-  - **Auto-Plotted Personal GPS List & Signals**: Reads `MyAPIGateway.Session.GPS` and active radio broadcasts, plotting them with 50% enlarged Keen icons and relation colors (own light blue, Allied green, Hostile red, Neutral white). A signal's relation is the broadcasting block's `GetUserRelationToOwner` for the player, the vanilla HUD's own check (`MyIDModule.GetRelationPlayerBlock`), which uses the player's reputation with an NPC faction: light blue your own, green own faction or Friendly, red hostile, white anything else (neutral NPCs included). `IMyPlayer.GetRelationTo` compares factions only, so it showed Friendly Coalition stations red (owner, 2026-11-24).
-  - **KOTH markers** (from the GVK KOTH plugin through `KothClientData`, see [KOTH client](koth-client.md)): open KOTHs show as a **flashing** marker in the KOTH colour labelled with the name and bar % (e.g. `KOTH KharToba 42%`), the next slot's KOTH as a **steady, dimmed** marker labelled with its local start time. They appear on the satellite map (with a dotted ring at the capture radius; KOTH labels always show), the corner radar and the compass ribbon. Each view has its own **KOTH** toggle on its settings tab, saved as `ShowMapKoth`, `ShowMinimapKoth` and `ShowCompassKoth`. A new KOTH message refreshes only the KOTH markers, not the full background scan.
-  - **Known sites** (bases and stations without a GPS point; owner, 2026-11-24: "can we integrate it with the MES base site encounters to see where they are on the map without players needing to save GPS signals?", "same for trade stations?"): the 22 Base Sites, the trade stations (Sevastopol, Skyport, Mastodon, Rusty's, Coalition Base, both Vehicle Stores, the four KOTH Camps), the Scrap Refinery, the four Supply Depots and the two Carriers. Positions come from each MES spawn group's `[StaticEncounterCoords:]`, read once from the spawn group definitions every client loads with GVK_Derelicts (`GvkKnownSites` in `GVK_SiteStatus.cs`). Groups are picked by SubtypeId (the table in `GvkKnownSites`, plus the `GVK-Alliance-PresetBases-Site-SpawnGroup-` prefix named by each prefab's beacon text), since the static files also hold signposts, bridges and chunks; a table entry that matches no usable group is logged once. The parse follows MES: the `[Modular Encounters SpawnGroup]` header, `[StaticEncounter:true]`, the last coords tag, and no `[StaticEncounterUsePlanetDirectionAndAltitude:true]`.
-  - **Site status** (owner, 2026-11-24: "show the status like if there is a base spawned there and which alliance faction it is with either green/white/red depending on relation"): the server (`GVK_SiteStatus` session component) checks every site 10 s after load and then once a minute, and sends the list on channel 47411 (the KOTH plugin uses 47410) to every client when it changes; a client asks for it 5 s after joining. A Base Site is held when a static grid of an NPC faction other than UNKN stands within 600 m (a claimed Base spawns 200-500 m off its site; the nearest Base Site takes it), unclaimed when only its UNKN placeholder stands at the coords, and not spawned otherwise. Any other site is up when an NPC-owned grid's origin is within 25 m of its coords, owned by that grid's faction; a player's grid parked there never counts. MES spawns statics only when a player comes near, so a far site reads not spawned until someone has been there. One line per site, `SubtypeId`, state, faction id, tag, tab-separated, a few kB at most; a host or single player reads the scan directly.
-  - **Site look** (owner, 2026-11-24: "white with a black outline", trade stations "always white", an empty Base Site "dimmed"): white icons with a black outline baked into the texture, so a tint keeps the outline black: a watchtower for Base Sites (`POI_SiteBase`), a crate for Supply Depots (`POI_SiteDepot`), a ship for Carriers (`POI_SiteCarrier`) and a shop front for trade stations and the refinery (`POI_SiteTrade`; it replaced a credits sign, owner, 2026-11-24: "I don't like using the ©️ logo for stores"), drawn at 0.8 times the GPS and signal marker size. Trade stations and the refinery stay white. A held Base Site, Supply Depot or Carrier shows the player's standing with its owner: green at Friendly (500 or more), red below -500, white between or when UNKN owns it. A Base Site with no alliance Base, and any site the server reports not spawned, is dimmed grey. The hover card says what stands there ("SOBAN base", "Base site, unclaimed", "Supply depot, not spawned"); before the first status message every site is white and named by kind. The colour is re-read every scan, so a standing change shows within a refresh.
-  - **Alliance territory** (owner, 2026-11-24: "can we also show a ring to show the radius of the alliance influence?", "is it possible to have it contour to the way that Mercator maps stretch at the top and bottom?"): the satellite map draws each alliance's territory, the MES zone `SOBAN_Zone` or `KHAANEPH_Zone` (a sphere around its carrier), as a dashed ring with an edge band inside it, in the player's standing colour with that alliance. Centres and starting radii come from the zone profiles (`GVK-Alliance-Zone-<tag>`, `[Coordinates:]`, `[Radius:]`) every machine loads with GVK_Derelicts; the size comes from the server, which reads the `<tag>_Tier` sandbox counter (km) that the Influence ladder (`GVK-Alliance-Events-ZoneSize.sbc`) writes as it resizes the zone, and sends it with the site status (`@T` lines; 0 = the profile's radius). A ring shows only once the server has sent its size.
-    - The map picture (`KharakMercator.dds`) is not Mercator: `WorldToMapUV` is equirectangular, so north-south is true everywhere and east-west stretches by 1 / cos(latitude). The ring follows it by construction: the sphere meets the ground (sea level, 30 km) in a circle of angular radius A, cos A = (R² + d² - r²) / 2Rd; points 100 m apart round that circle on the globe go through `WorldToMapUV`. The ring is drawn exactly like the safety zone lines (below), in even dashes 0.010 HUD units long with 0.006 gaps, about 10 and 6 px at 1080p (owner, 2026-11-25: "I said I wanted them consistent other than they are dotted", "do the alliance zones the same way just with some equal spacing between segments"). Dashes are measured along the ring from its first point, so they stay put while the map pans and stay even near the poles, where the ring stretches. Until 2026-11-25 the ring was 0.0027 square dots 0.008 apart at 95% on a faint dark backing square (owner, 2026-11-24: "a little easier to see").
-    - **Edge bands** (owner, 2026-11-25, after whole-area tints, stripes, a dither, a hatch, an additive glow and a darkening shade were all tried and dropped: tints and glow "wash out the map underneath", the dither made the map "fuzzier", the hatch was "too distracting", the stripes "painful to look at"; picked "Stronger lines, 45 px"): no zone or territory fills its inside any more. A soft band of colour runs just inside each border instead, full strength (40%, `TERRITORY_BAND_ALPHA`, `ZONE_BAND_ALPHA`) on the line and fading to nothing ((1 - t)^1.6) 45 px in at the default zoom at 1080p; it is part of the picture, so it widens as the map zooms in (135 px at 3x).
-      - **Baked** (owner, 2026-11-25: "I'm leaning toward baking them"; picked 45 px and one tinted texture per safety zone so the Colors setting still recolours them): `tools/kharak_bands.py` bakes one texture per safety zone ring (3) and per alliance territory size (the starting radius and every size the Influence ladder sets, `[ZoneRadiusChangeAmounts:]`: 10, 20, 30, 40, 50 and 55 km, for each alliance), 15 in all, 15.9 MB (`Content/Textures/GUI/Bands`), with their materials (`Material_MapBands.sbc`) and a table of where each sits on the map (`GVK_MapBands.cs`). Run it from the repo root after a zone centre or radius, an alliance zone centre or a ladder size changes. It reads the planet and zone constants from `GVK_ZoneNavCommand.cs` and the alliance zones from GVK_Derelicts.
-      - Each texture is white with the band in its alpha, on a 2048 x 1024 map grid cropped to the band (a crop crossing the wrap seam is stored rolled and drawn twice), drawn as one sprite over the map and tinted live: zone colour for a zone, the player's standing colour for a territory. Depth is measured on the map, not the ground (signed angular distance to the ring over its gradient, in texels), so the band is as wide near the poles as at the equator. The colour is stored sRGB-encoded (BC7 sRGB, mipmaps averaged in linear light): the game samples every texture but normal maps as sRGB (`MyFileTexture`, `MakeSrgb`) with alpha linear, and colour stored equal to the alpha decodes darker and dims the map under the faint part.
-      - A band holds the centre and radius it was baked for: a territory at a size with no texture, or a zone or alliance centre that has moved since the bake, shows its ring and no band.
-      - Drawn live first, the same day: the screen API draws only rectangles, so each live band seamed where two pieces met on a curve (a stretched gradient per piece "hairy", a stack of 8 layers "still hairs and gaps"), and spaced triangles or a comb of thin fading lines, which never meet, were not liked ("still not in love").
-    - **Map alignment** (owner, 2026-11-24: the player marker sat about 1.9 km west of where they stood near Zone 3, while Zone 0 was right). Two constants place everything on the map:
-      - `PLANET_CENTER` is (32768, 32768, 32768). The save puts the planet's corner at 0,0,0 and its voxel storage is 65536 m across (`MyPlanetStorageProvider`: radius 30 km plus 5% hills, doubled and rounded up to a power of two), so the centre is half that on every axis. The old value, (33032, 32396, 32074), was measured by hand and was about 820 m off; seen from the centre that turns directions by up to about 1.6 degrees, by a different amount in each part of the planet. `GVK_KothClient.cs` keeps its own copy.
-      - `MAP_LON_SHIFT` is 0.25, a quarter turn from -X to the map's left edge; `AddGpsFromMap` undoes it. It came from rendering the planet heightmaps the way the game samples them (`MyCubemapHelpers.CalculateSampleTexcoord`) and matching them to the old hand-made map (`KharakMercator1080.dds`, replaced 2026-11-24 by a picture built with the same lookup): the best fit is 0.2500 over the whole map, with no north-south offset. The old 0.254 was fitted by hand to Crossroads and Zone 3 and made up for the wrong centre near Crossroads only. With the old centre: 0.254 put Zone 3 about 1.5 km west; 0.25 put Zone 0 about 0.7 km east and Zone 3 0.7 km west.
-    - Kharak's radius is 30 km, so a large territory covers most of the planet: 40 km covers about 45%, 55 km about 84%, and from about 42 km (where r² = R² + d², d about 30 km) the ring circles the part the alliance does not hold. The edge band shows which side is inside. Ring and band sit under the KOTH rings and every marker. The satellite map has an **Alliance Territory** setting with four states, like Safety Zones: Lines + Fade, Lines (the dashed ring), Fade (the edge band), Off, saved as `ShowMapTerritories` (the ring) and `ShowTerritoryFade` (the band), both on by default; the radar and compass show no territories. The map header and the ground tooltip name territories unless both are off.
-  - **Signal ring on the map** (owner, 2026-12-27: "map I disagree dots are fine"): the radar's signal ring, the same round grey dots with dark rims (`radar_dot.dds`, disc 2.4 px, 6 px apart on 1080p, the disc as big as the KOTH ring dots), under the same setting. It is a circle on the ground round your ground point with the signal as its radius along the ground (`GvkRadarScale.GroundRingPoint`, angle = signal / 30 km), not where a sphere round you meets sea level, which would shrink and vanish as you climb. Its points, one every 100 m of ground like the territory rings (64 to 2048), go through `WorldToMapUV`, so the ring takes the map's east-west stretch and splits at the wrap seam. They are built again when the signal changes or you move 25 m (`SIGNAL_RING_MOVE_M`); the dots are laid every 6 px along the ring on screen each time the map is drawn, and only those inside the frame are drawn. At 1x the map is 7.1 px per km, at 3x 21.4: a 400 m ring sits under the arrow at every zoom, and a 40 km ring at 3x leaves only a few dots in the frame. The map has no SIG readout, and the ring is not hidden past any range.
-  - **Safety zones** (owner, 2026-11-24: the zones were "baked into the texture, but I'd like to have that as an overlay to turn on/off", "lines plus faint tint but I want to add a map toggle to turn off the tint"): the satellite map draws the zones from the same constants the zone check uses (`ZONE_*_RADIUS`, `CROSSROADS_BEACON`, `Z3_CENTER`), so they follow the zones wherever they move. Seen from the ground, Zone 3 is a disc round `Z3_CENTER`, Zone 2 the band past it to 49.3 km (it wraps round most of the planet), and Zone 1 the region beyond, round Crossroads, with Zone 0 inside it; Zone 1's own 57 km edge falls inside Zone 0 and is never drawn. Solid lines mark Zone 0's, Zone 1's and Zone 3's edges, each in that zone's colour from the **Colors** setting, and with the tint on each line has one baked edge band, in its own colour on its own zone's side (inside Zone 0's and Zone 3's rings, outside Zone 2's outer edge), so Zone 2 stays clear (owner, 2026-11-25: "I don't need a yellow fade touching the green fade"; the first build banded both sides of every line). Until 2026-11-25 Zones 0, 1 and 3 had a whole-area tint (10%) instead. Rings are built once with `BuildTerritoryRing`; each line is a run of rotated thin rectangles between ring points at least 0.020 HUD units apart on screen. The lines are see-through and glow (owner, 2026-11-25: "I want them more transparent, they completely block everything underneath", "I thought the glow was supposed to just add color brightness"): each is a faint colour line (35%) with the same colour added over it (60%, `GVK_Additive`: white at alpha 0, so the screen API adds the colour and leaves the map; BC7 with one opaque corner block outside the material's UV window, since an all-alpha-0 uncompressed DDS drew nothing), 0.0027 HUD units thick. The territory rings use the same drawing, dashed. Each ring is a chain of rotated rectangles between its points, merged until each is at least 0.020 HUD units (about 19 px) long on screen, where a chord strays from a zone ring by about 0.3 px and from the smallest territory ring by about 0.6 px: zoomed out, about 50 for Zone 0's edge and 90 each for Zone 2's outer edge and Zone 3's edge, drawn twice (colour, then glow); at the 3x zoom about 140 and 250, of which only the ones in view are drawn. The first build used 6 px pieces, then 12 px (owner, 2026-11-25: "could actually make them longer"). Each territory dash is one straight piece from its start to its end, even where it runs past a ring point. Each piece is exactly as long as its segment, so the joins never brighten. Until then they were thinner, at 90%, and hid the map; a build the same day that copied the territory rings' 95% and dark backing hid it more. They sit under the territories, the KOTH rings and every marker. One **Safety Zones** setting on the Satellite Map tab and one filter button step through four states in turn: Lines + Fade, Lines, Fade, Off (owner, 2026-11-25: "make the same button toggle between all variations (lines+fade, lines, fade, all off) rather than have two different buttons, even fancier if it shows a different icon for each status"; Alliance Territory got the same that day). Lines are saved as `ShowMapZones` and the edge bands as `ShowZoneTint` (the old tint toggle's key), both on by default. Each state has its own button icon (`MapBtn_Zone*` a solid ring, `MapBtn_Territory*` a dashed ring round a dot; `Both`, `Lines`, `Fade`, `Off`, the last struck through), made by `tools/map_state_icons.py`; the button counts as on in every state but Off. The Radar tab, the longest, has 15 rows (`SETTINGS_MAX_ROWS`; Expanded Close Range and Range Key added for hub #918).
-    - **Contested territory** (owner, 2026-11-24: an overlap "becomes grey, but at first I thought that was uncaptured areas"): where territories overlap, each territory's edge band runs along its own border, so the overlap shows as the ground between two rings, each banded in its own standing colour. Nothing fills the overlap (red and green stripes there were "painful to look at", owner, 2026-11-25). Colours set the alpha alone (`WithAlpha`): the screen API multiplies a colour by its alpha itself. The header and hover card say Contested; with territories shown, the controls line ends with "Two colours: contested territory". Neutral stays white: gold is not a relation colour in Space Engineers (owner, 2026-11-24).
-    - The map header's first line ends with the territory the player is in, "Territory: <alliance>" or "Contested: <alliance> / <alliance>", each name in the player's standing colour; alliance tags stand in when names would run under the Settings button. Membership is the player's distance to the zone centre against its radius (the MES sphere), read every scan. Pointing at bare ground (the player's own arrow included) shows a card with the territory there and the player's standing with it, or "Contested territory" and each alliance's standing. With territories shown, the controls line ends with "Two colours: contested territory", dropped when the line would be wider than the header.
-  - **Site markers and other markers**: a saved GPS point stands in for the one site nearest it within that site's radius: 150 m, or more where the grid origin, and so the marker, sits at one end of a long station (Coalition Base 330 m, Supply Depots 250 m, SOBAN Carrier 180 m; `GpsRadius` in the `GvkKnownSites` table). Nearest-only because Sevastopol and its Vehicle Store are 270 m apart and the Scrap Refinery 146 m from Sevastopol. An NPC-owned signal whose grid origin sits on a site, within 25 m, is that site's own beacon: MES places these grids by origin (`ForceExactPositionAndOrientation`), and a beacon can be 150 m off it (the Coalition Base's). It folds into the site icon (owner, 2026-11-24: in beacon range the station "shows the signal instead"; picked "keep the icon, live colour"): a view that shows Bases & Stations hides the signal and keeps the icon, and one with that toggle off shows the signal as before. In range, a trade station or the refinery takes the signal's colour (green Friendly, red hostile, else white) instead of its usual white, other sites keep their status colour, the hover card adds the beacon's name, and the compass shows the site past its 20 km limit. Player signals fold into nothing. The radar and compass pick GPS points, signals and KOTHs first and sites after (the radar then draws the sites underneath, the compass re-sorts nearest first), skipping a site only once its stand-in was picked, so a stand-in cut by a marker budget or a view's GPS or Signals toggle brings the site back, and sites never push anything else off the compass; the satellite map, which has no budget, skips a site whenever a stand-in is in the list. Map labels follow GPS Labels. Sites have their own radar budget (`MINIMAP_MAX_SITES` 48, beside the 30 for everything else), show on the tactical radar only inside its range, not pinned to the rim, and on the compass only within 20 km. Each view has a **Bases & Stations** toggle, saved as `ShowMapSites`, `ShowMinimapSites` and `ShowCompassSites` (on by default). The hidden station entries in the default GPS list stay as they are.
-  - **Smart Tactical Label Truncation**: Waypoint and signal names exceeding 20 characters are compactly truncated (`[first 12]...[last 4]`, e.g. `KOTH Crashed...ship`) to prevent map text clutter while allowing common outpost names to show in full.
-  - **Waterfall Signal Deconfliction**: Dense clusters of nearby signals (bases with multiple beacons/antennas) are automatically grouped. Up to 5 signals waterfall vertically with individual icons, while 6+ signals cap at 5 lines displaying the top 4 signals plus an overflow `+N more...` tag to prevent screen-space clutter. A marker whose label is toggled off (GPS Labels, Signal Labels) still joins a stack while **Stack Icons** is on, as an icon with no name; with Stack Icons off it stays a plain icon at its true position (owner, 2026-11-24: "icons without labels should be allowed to stack if needed"; before, a marker with its label off never stacked).
-  - **Docked Tactical Header Panel**: Features a color-accented status bar seamlessly integrated above the top of the map frame, displaying sector classification, Crossroads distance, border countdown, and keybindings in the matching zone colour.
+- Zone borders and rules are in [Zone enforcement](zone-enforcement.md). `ClassifyZone` follows the same spheres (Zone 0 first, then 3, 2, else 1). The nav HUD has its own copies of the centres and radii (`CROSSROADS_BEACON`, `Z3_CENTER`, `ZONE_*_RADIUS`).
+- **Zone bar**: line 1 is `[ ZONE 0: SAFE HUB ]`, `[ ZONE 1: PVE FRONTIER ]`, `[ ZONE 2: OPEN PVP ]` or `[ ZONE 3: GAALSIEN HEART ]`; line 2 is the distance to the next-lower and next-higher zone. Above Kharak's gravity it reads `[ SPAAAAAACE!!! ]`, `Kharak gravity: LOST`.
+- Inside an alliance territory the nickname gives way to the alliance's name (`[ ZONE 2: <ALLIANCE> ]`) in the player's standing colour; the tag stands in when the name won't fit or territories overlap (` / ` between).
+- It docks beside the compass (default) or above the radar, or is off. This keeps the area under the compass clear for WeaponCore lock and lead indicators.
+
+## Compass ribbon
+
+- 360-degree heading tape on the local horizon, following the camera. North is the planet's -Y pole.
+- Marks Show-on-HUD GPS points (own GPS colour), signals, KOTHs and known sites, each with its distance (`1.2k`, `15k`).
+
+## Markers, on every view
+
+- **Signals** are working beacons and broadcasting antennas whose radius reaches you directly (no antenna relay), one per grid (the nearest block). Your own construct gets no marker.
+- **Relation** is the broadcasting block's `GetUserRelationToOwner`, the vanilla HUD's check, which uses reputation with NPC factions (`IMyPlayer.GetRelationTo` does not). Own light blue, faction or Friendly green, hostile red, everything else white.
+- **Signal icon** shows altitude against yours, measured from the planet centre: up arrow above +200 m, down arrow below -200 m, else the level icon.
+- HUD icons carry a baked dark halo or outline for contrast on sand and sky.
+
+## Corner radar
+
+Players see "radar" everywhere. It is a player-centred vector radar only; the whole-map corner view was dropped (owner: radar only on the HUD).
+
+- **Orientation** follows the camera. Your arrow is steady pale blue (no flashing) and points the way the seat or remote you drive from faces, which is where the movement keys push; on foot, your body. Controlling a turret keeps the seat's heading.
+- **FOV "V"**: two cyan lines showing the camera's current field of view, zoom included.
+- **Zone direction lines** on the outer third: one toward the Crossroads in the next-lower zone's colour, one away from it in the next-higher zone's.
+- **Range**: 1 to 40 km in 0.5 km steps (default 3), a slider on the Radar tab. `/gvk range <km>` takes any value to 100 m. The range key (default `\`) and a bare `/gvk range` step through 1.5, 3, 5, 10, 20, 30, 40 km. The key works only while the radar shows and can't share the map key's binding.
+- Contacts beyond the range (to 100 km) sit dimmed on the edge ring. Known sites show only inside the range. Signals under 30 m are left off.
+- **Expanded Close Range** (Radar tab): a contact plots at the square root of its share of the range, spreading out close contacts. A true log curve crowded the edge (owner dropped it). Saved as `RadarScale` 1.
+- **Budgets**: 30 markers, plus 48 known sites counted apart.
+
+### Rings, numbers and needles
+
+The logic is in `GvkRadarScale`, unit-tested in `tests/GVKSettings.Tests`.
+
+- **Rings**: at most 4 including the edge, at equal round steps, the same in both views. The step is the first of at least a quarter of the range that divides it evenly (0.25, 0.5, 1, 2, 2.5, 5, 10 km, then 1.5, 3, 4, 6, 7.5); else the step fitting the most rings. A ring under 3/4 of a step from the edge is left out.
+- `RadarGrid.dds` draws the edge ring (235.5 of 256 px, so a contact at the range sits on it), crosshair, ticks and heading mark, with no inner rings. Each inner ring is one sprite of `radar_ring_64/128/256.dds` (`tools/radar_rings.py`), picked so the line stays near 1 px.
+- **Ring numbers** (km) sit on the line behind your arrow, edge number included; no other range text. One that would crowd the next number out or the arrow is left off; the edge number always shows.
+- **Compass needles**: a red north tip and a white south tip just outside the edge ring (`radar_needle.dds`, `tools/radar_needle.py`; none at a pole). `PlaceNeedle` steps or shortens one to clear the heading mark, edge number, card edge and SIG readout. On 5:4 windows a long readout can draw over the north needle.
+
+### SIG readout and signal ring
+
+- **SIG** (top left of the card, e.g. `7.4 KM SIG`): how far your grid can be seen. It is the largest working broadcast on your grid and everything joined to it by rotor, piston, connector or landing gear, the group GV Beacon Signatures pools. `400 M SIG` under 1 km, `0 KM SIG` with nothing broadcasting, hidden on foot (the suit antenna doesn't count). Plain grey, no alerts: the radar has signals enough (owner).
+- **Signal ring**: a dotted grey ring at that radius; contacts inside are in reach of your broadcast. It follows Expanded Close Range, draws under the ring numbers, and is hidden on foot, under 5 m, or past the radar range. Dots are `radar_dot.dds` (they read as soft blobs at 1080p).
+- One setting, **Signal Ring (radar and map)**, turns it off on both.
+
+## Satellite map
+
+Opened with the map key (default `=`, free on 60% keyboards; rebindable on the Satellite Map tab) or `/gvk map`; closed with the key or Esc. It opens centred on the player at the last zoom; wheel zooms 1x to 3x about the cursor, left-drag pans.
+
+- **Header**: title, current zone, territory, Crossroads distance, distance to the next border (Zone 3: to its centre), close key and the **Settings** button. A controls line sits under the frame.
+- **Hover** shows a marker's full name, kind and distance; over bare ground, the territory and your standing with it.
+- **Right-click** asks before acting (stray clicks piled up GPS points): on ground, **Add GPS** (`Map Point N`, on the surface there); on a GPS, **Hide** (turns off Show on HUD), **Delete** or **Cancel**. Enter confirms, Esc closes the menu first.
+- **Labels** over 20 characters are cut to first 12...last 4. Nearby markers stack vertically; past 5, four show plus `+N more...`. With **Stack Icons** on, unlabelled markers stack too.
+- **Filter buttons** right of the frame mirror the Satellite Map settings (all but the map key); hover names the setting and state.
+
+### Map picture and projection
+
+- `Content/Textures/KharakMercator.dds` (4096 x 2048, BC7, mipmaps) is **equirectangular**, not Mercator: north-south is true, east-west stretches by 1/cos(latitude).
+- Rebuild from the planet's data: `python tools/kharak_map.py <GVK_Pertam_Planet>/Content/Data/PlanetDataFiles/PertamKharak --out KharakMercator.png`, then the Mod SDK's `texconv -f BC7_UNORM -m 0`. It shades by altitude, with contours every 125 m (heavier every 500 m from +250 m) and roads thinned to centre lines and redrawn 130 m wide, so junctions keep their shape and roads don't stretch.
+- Nothing the HUD draws live is baked in. `--heights` adds spot heights and contour numbers (kept off).
+- **Alignment**: `PLANET_CENTER` is (32768, 32768, 32768), half the voxel storage size; `MAP_LON_SHIFT` is 0.25, fitted to the planet heightmaps. `AddGpsFromMap` runs `WorldToMapUV` backwards. `GVK_KothClient.cs` keeps its own copy of the centre.
+
+### Safety zones and alliance territory
+
+- Lines are solid for zones (Zone 0's edge, Zone 2's outer edge, Zone 3's edge) and dashed for alliance territories: faint colour (35%) plus the same colour added over it (60%, `GVK_Additive`), so the map shows through.
+- A soft **edge band** (40%, 45 px at default zoom on 1080p) runs just inside each zone or territory on its own side only. Whole-area tints and patterns were all rejected for muddying the map.
+- Bands are **baked**, because the screen API draws only rectangles and live bands seamed on curves. `tools/kharak_bands.py` makes one texture per zone ring and per alliance territory size (`Content/Textures/GUI/Bands`, `Material_MapBands.sbc`, `GVK_MapBands.cs`). Rerun it from the repo root after any zone or alliance centre, radius or ladder size changes; until then that ring shows without its band.
+- **Safety Zones** and **Alliance Territory** each cycle Lines + Fade, Lines, Fade, Off, with an icon per state (`tools/map_state_icons.py`). The radar and compass show neither.
+- Territories are the MES zones `GVK-Alliance-Zone-<tag>` (SOBAN, KHAANEPH) in GVK_Derelicts, coloured by your standing. The client reads centres from the profiles; the radius comes from the server's `<tag>_Tier` sandbox counter (km), and no ring shows until it arrives.
+- Where two overlap, nothing fills the overlap; the header and hover card say Contested.
+- Large territories cover most of the planet (from about 42 km the ring circles the part *not* held); the band shows which side is in.
+
+### Signal ring on the map
+
+The same dots and setting as the radar's: a circle along the ground round your ground point with radius = your signal, projected like the territory rings (not a sphere's cut with sea level, which would shrink as you climb). It is not hidden past any range.
+
+## KOTH markers
+
+From the KOTH plugin via [KOTH client](koth-client.md), on map, radar and compass (a KOTH toggle each). Open: flashing, `KOTH <name> 42%`. Next: dimmed, with local start time. The map adds a dotted ring at the capture radius and always shows KOTH labels.
+
+## Known sites
+
+Bases and stations marked without a GPS point; a **Bases & Stations** toggle per view.
+
+- **Which**: every `GVK-Alliance-PresetBases-Site-SpawnGroup-*` (named by beacon text), plus the trade stations, Vehicle Stores, KOTH Camps, Scrap Refinery, Supply Depots and Carriers listed in `GvkKnownSites` (`GVK_SiteStatus.cs`). Positions are each spawn group's `[StaticEncounterCoords:]`, read from the definitions every client loads. A new station needs a table row.
+- **Status**: the server scans 10 s after load, then every minute, and sends changes on channel 47411 (clients also ask on join). A Base Site is held by a static non-UNKN NPC grid within 600 m, unclaimed with only its UNKN grid at the coords, else not spawned. Other sites need an NPC grid within 25 m of the coords. MES spawns statics only when a player is near, so **an unvisited site reads not spawned**.
+- **Look**: white icons with a black outline (watchtower base, crate depot, ship carrier, shop front trade). Trade stations and the refinery are white; a held base, depot or carrier takes your standing colour (green at 500+, red below -500); unclaimed or not spawned is dimmed. Hover says what stands there.
+- A GPS point within 150 m (more for long stations, `GpsRadius`) stands in for its nearest site. A site's own NPC beacon folds into the site icon; a trade station or refinery then takes the signal's live colour.
+- The compass shows sites within 20 km, or farther when their beacon reaches you. Sites never push other markers off.
+
+## Settings and commands
+
+- Settings tabs: General, Radar, Compass, Satellite Map, Performance. Every change saves and notifies. Positions are live-drag sliders; keys are rebound by pressing them (with Shift, Ctrl or Alt); Factory Reset needs a second click. Opened over the map, it closes the map and reopens it with the same view.
+- Radar Size and Compass Size step 75 to 200% (radar default 150%).
+- Commands are in the front matter. Unknown `/gvk` commands stay out of public chat.
+- Default Kharak GPS points are added for a player missing Zone 0 or Zone 3; only those two show on the HUD.
+
+## Colours
+
+- **One colour per meaning on every view** (`GvkPalette`). The **Colors** setting picks Standard, Red-green safe or Blue-yellow safe for relations, sites, territories, KOTH and zones. Standard takes Own, Friendly and Hostile from the vanilla HUD markers.
+- Zone 0 is the Friendly colour and Zone 3 the Hostile one. Neutral is white, players and NPCs alike.
+- Colours were picked by simulating each colour deficiency (Machado 2009) and keeping pairs apart by CIEDE2000; repeat that when changing one.
+- Screen chrome with no meaning (cyan, title yellow, greys, space magenta) is in `GvkUi`, the same in every palette.
+- GPS points a player already has keep their colours.
+
+## Ring table
+
+`DesignDocRingTableMatchesTheCode` (in `tests/GVKSettings.Tests`) reads this table; regenerate the rows when `GvkRadarScale` changes.
+
+<details><summary>Rings and numbers at every range (1920×1080, Radar Size 150%)</summary>
+
+| Range (km) | Rings (km) | Numbers, normal view | Numbers, Expanded Close Range |
+| --- | --- | --- | --- |
+| 1 | 0.25, 0.5, 0.75, 1 | 0.25, 0.5, 0.75, 1 | 0.25, 0.5, 0.75, 1 |
+| 1.5 | 0.5, 1, 1.5 | 0.5, 1, 1.5 | 0.5, 1, 1.5 |
+| 2 | 0.5, 1, 1.5, 2 | 0.5, 1, 1.5, 2 | 0.5, 1, 1.5, 2 |
+| 2.5 | 1, 2.5 | 1, 2.5 | 1, 2.5 |
+| 3 | 1, 2, 3 | 1, 2, 3 | 1, 2, 3 |
+| 3.5 | 1, 2, 3.5 | 1, 2, 3.5 | 1, 2, 3.5 |
+| 4 | 1, 2, 3, 4 | 1, 2, 3, 4 | 1, 2, 3, 4 |
+| 4.5 | 1.5, 3, 4.5 | 1.5, 3, 4.5 | 1.5, 3, 4.5 |
+| 5 | 2.5, 5 | 2.5, 5 | 2.5, 5 |
+| 5.5 | 1.5, 3, 5.5 | 1.5, 3, 5.5 | 1.5, 3, 5.5 |
+| 6 | 2, 4, 6 | 2, 4, 6 | 2, 4, 6 |
+| 6.5 | 2, 4, 6.5 | 2, 4, 6.5 | 2, 4, 6.5 |
+| 7 | 2, 4, 7 | 2, 4, 7 | 2, 4, 7 |
+| 7.5 | 2.5, 5, 7.5 | 2.5, 5, 7.5 | 2.5, 5, 7.5 |
+| 8 | 2, 4, 6, 8 | 2, 4, 6, 8 | 2, 4, 6, 8 |
+| 8.5 | 2.5, 5, 8.5 | 2.5, 5, 8.5 | 2.5, 5, 8.5 |
+| 9 | 3, 6, 9 | 3, 6, 9 | 3, 6, 9 |
+| 9.5 | 2.5, 5, 7.5, 9.5 | 2.5, 5, 7.5, 9.5 | 2.5, 5, 9.5 |
+| 10 | 2.5, 5, 7.5, 10 | 2.5, 5, 7.5, 10 | 2.5, 5, 7.5, 10 |
+| 10.5 | 3, 6, 10.5 | 3, 6, 10.5 | 3, 6, 10.5 |
+| 11 | 3, 6, 11 | 3, 6, 11 | 3, 6, 11 |
+| 11.5 | 3, 6, 9, 11.5 | 3, 6, 9, 11.5 | 3, 6, 9, 11.5 |
+| 12 | 3, 6, 9, 12 | 3, 6, 9, 12 | 3, 6, 9, 12 |
+| 12.5 | 4, 8, 12.5 | 4, 8, 12.5 | 4, 8, 12.5 |
+| 13 | 4, 8, 13 | 4, 8, 13 | 4, 8, 13 |
+| 13.5 | 4, 8, 13.5 | 4, 8, 13.5 | 4, 8, 13.5 |
+| 14 | 4, 8, 14 | 4, 8, 14 | 4, 8, 14 |
+| 14.5 | 4, 8, 14.5 | 4, 8, 14.5 | 4, 8, 14.5 |
+| 15 | 5, 10, 15 | 5, 10, 15 | 5, 10, 15 |
+| 15.5 | 4, 8, 12, 15.5 | 4, 8, 12, 15.5 | 4, 8, 12, 15.5 |
+| 16 | 4, 8, 12, 16 | 4, 8, 12, 16 | 4, 8, 12, 16 |
+| 16.5 | 5, 10, 16.5 | 5, 10, 16.5 | 5, 10, 16.5 |
+| 17 | 5, 10, 17 | 5, 10, 17 | 5, 10, 17 |
+| 17.5 | 5, 10, 17.5 | 5, 10, 17.5 | 5, 10, 17.5 |
+| 18 | 6, 12, 18 | 6, 12, 18 | 6, 12, 18 |
+| 18.5 | 5, 10, 18.5 | 5, 10, 18.5 | 5, 10, 18.5 |
+| 19 | 5, 10, 15, 19 | 5, 10, 15, 19 | 5, 10, 19 |
+| 19.5 | 5, 10, 15, 19.5 | 5, 10, 15, 19.5 | 5, 10, 15, 19.5 |
+| 20 | 5, 10, 15, 20 | 5, 10, 15, 20 | 5, 10, 15, 20 |
+| 20.5 | 6, 12, 20.5 | 6, 12, 20.5 | 6, 12, 20.5 |
+| 21 | 6, 12, 21 | 6, 12, 21 | 6, 12, 21 |
+| 21.5 | 6, 12, 21.5 | 6, 12, 21.5 | 6, 12, 21.5 |
+| 22 | 6, 12, 22 | 6, 12, 22 | 6, 12, 22 |
+| 22.5 | 7.5, 15, 22.5 | 7.5, 15, 22.5 | 7.5, 15, 22.5 |
+| 23 | 6, 12, 18, 23 | 6, 12, 18, 23 | 6, 12, 18, 23 |
+| 23.5 | 6, 12, 18, 23.5 | 6, 12, 18, 23.5 | 6, 12, 18, 23.5 |
+| 24 | 6, 12, 18, 24 | 6, 12, 18, 24 | 6, 12, 18, 24 |
+| 24.5 | 7.5, 15, 24.5 | 7.5, 15, 24.5 | 7.5, 15, 24.5 |
+| 25 | 7.5, 15, 25 | 7.5, 15, 25 | 7.5, 15, 25 |
+| 25.5 | 7.5, 15, 25.5 | 7.5, 15, 25.5 | 7.5, 15, 25.5 |
+| 26 | 7.5, 15, 26 | 7.5, 15, 26 | 7.5, 15, 26 |
+| 26.5 | 7.5, 15, 26.5 | 7.5, 15, 26.5 | 7.5, 15, 26.5 |
+| 27 | 7.5, 15, 27 | 7.5, 15, 27 | 7.5, 15, 27 |
+| 27.5 | 7.5, 15, 27.5 | 7.5, 15, 27.5 | 7.5, 15, 27.5 |
+| 28 | 7.5, 15, 28 | 7.5, 15, 28 | 7.5, 15, 28 |
+| 28.5 | 7.5, 15, 22.5, 28.5 | 7.5, 15, 22.5, 28.5 | 7.5, 15, 28.5 |
+| 29 | 7.5, 15, 22.5, 29 | 7.5, 15, 22.5, 29 | 7.5, 15, 22.5, 29 |
+| 29.5 | 7.5, 15, 22.5, 29.5 | 7.5, 15, 22.5, 29.5 | 7.5, 15, 22.5, 29.5 |
+| 30 | 10, 20, 30 | 10, 20, 30 | 10, 20, 30 |
+| 30.5 | 10, 20, 30.5 | 10, 20, 30.5 | 10, 20, 30.5 |
+| 31 | 10, 20, 31 | 10, 20, 31 | 10, 20, 31 |
+| 31.5 | 10, 20, 31.5 | 10, 20, 31.5 | 10, 20, 31.5 |
+| 32 | 10, 20, 32 | 10, 20, 32 | 10, 20, 32 |
+| 32.5 | 10, 20, 32.5 | 10, 20, 32.5 | 10, 20, 32.5 |
+| 33 | 10, 20, 33 | 10, 20, 33 | 10, 20, 33 |
+| 33.5 | 10, 20, 33.5 | 10, 20, 33.5 | 10, 20, 33.5 |
+| 34 | 10, 20, 34 | 10, 20, 34 | 10, 20, 34 |
+| 34.5 | 10, 20, 34.5 | 10, 20, 34.5 | 10, 20, 34.5 |
+| 35 | 10, 20, 35 | 10, 20, 35 | 10, 20, 35 |
+| 35.5 | 10, 20, 35.5 | 10, 20, 35.5 | 10, 20, 35.5 |
+| 36 | 10, 20, 36 | 10, 20, 36 | 10, 20, 36 |
+| 36.5 | 10, 20, 36.5 | 10, 20, 36.5 | 10, 20, 36.5 |
+| 37 | 10, 20, 37 | 10, 20, 37 | 10, 20, 37 |
+| 37.5 | 10, 20, 30, 37.5 | 10, 20, 30, 37.5 | 10, 20, 37.5 |
+| 38 | 10, 20, 30, 38 | 10, 20, 30, 38 | 10, 20, 38 |
+| 38.5 | 10, 20, 30, 38.5 | 10, 20, 30, 38.5 | 10, 20, 30, 38.5 |
+| 39 | 10, 20, 30, 39 | 10, 20, 30, 39 | 10, 20, 30, 39 |
+| 39.5 | 10, 20, 30, 39.5 | 10, 20, 30, 39.5 | 10, 20, 30, 39.5 |
+| 40 | 10, 20, 30, 40 | 10, 20, 30, 40 | 10, 20, 30, 40 |
+
+</details>
