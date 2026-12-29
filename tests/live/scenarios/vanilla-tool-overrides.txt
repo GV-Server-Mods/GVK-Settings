@@ -1,0 +1,11 @@
+# Hub #978: GVK_Settings' vanilla ship welder and grinder overrides carry GVK_ToolCore_Tools' values.
+# That mod is not loaded here, so these values are GVK_Settings' own.
+expect world def.errors=none
+expect def:ShipWelder/LargeShipWelder SensorRadius=4 Public=false GuiVisible=false
+expect def:ShipWelder/LargeShipWelderReskin SensorRadius=4 Public=false GuiVisible=false
+expect def:ShipWelder/SmallShipWelder SensorRadius=2.3 Public=false GuiVisible=false
+expect def:ShipWelder/SmallShipWelderReskin SensorRadius=2.3 Public=false GuiVisible=false
+expect def:ShipGrinder/LargeShipGrinder SensorRadius=2.8 SensorOffset=1 Public=false GuiVisible=false
+expect def:ShipGrinder/LargeShipGrinderReskin SensorRadius=2.8 SensorOffset=1 Public=false GuiVisible=false
+expect def:ShipGrinder/SmallShipGrinder SensorRadius=2.6 SensorOffset=1 Public=false GuiVisible=false
+expect def:ShipGrinder/SmallShipGrinderReskin SensorRadius=2.6 SensorOffset=1 Public=false GuiVisible=false
