@@ -130,7 +130,7 @@ namespace SETestKit
 				return words[0] + " " + words[1] + " -> " + got;
 			});
 
-			On("cost", "cost <subtype>","a cube block definition's components", words => Components(Block(words[0])));
+			On("def-cost", "def-cost <subtype>","a cube block definition's components", words => Components(Block(words[0])));
 
 			// setk's def: reads cannot see these fields.
 			On("hidden-tool", "hidden-tool <subtype> <radius> [offset]", "fails unless the welder or grinder has this sensor radius (and offset) and is hidden", words =>
