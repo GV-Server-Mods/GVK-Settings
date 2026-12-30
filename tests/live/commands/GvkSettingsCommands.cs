@@ -132,6 +132,16 @@ namespace SETestKit
 
 			On("cost", "cost <subtype>","a cube block definition's components", words => Components(Block(words[0])));
 
+			// setk's def: reads cannot see these fields.
+			On("hidden-tool", "hidden-tool <subtype> <radius> [offset]", "fails unless the welder or grinder has this sensor radius (and offset) and is hidden", words =>
+			{
+				var def = (MyShipToolDefinition)Block(words[0]);
+				var got = "radius " + def.SensorRadius + ", offset " + def.SensorOffset + ", Public " + def.Public + ", GuiVisible " + def.GuiVisible;
+				if (def.Public || def.GuiVisible || Differs(def.SensorRadius, words[1]) || (words.Count > 2 && Differs(def.SensorOffset, words[2])))
+					throw new Exception(words[0] + ": " + got);
+				return words[0] + " ok: " + got;
+			});
+
 			On("same-cost", "same-cost <a> <b>", "fails unless both definitions have the same components", words =>
 			{
 				var a = Components(Block(words[0]));
@@ -233,6 +243,11 @@ namespace SETestKit
 				created.CustomName = words[2];
 				return words[0] + " split into " + words[2] + " (" + right.Count + " blocks)";
 			});
+		}
+
+		static bool Differs(float value, string want)
+		{
+			return Math.Abs(value - float.Parse(want, System.Globalization.CultureInfo.InvariantCulture)) > 0.001f;
 		}
 
 		static string Author(long id)
