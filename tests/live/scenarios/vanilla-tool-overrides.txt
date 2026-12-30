@@ -1,0 +1,15 @@
+# Hub #978: GVK_Settings' vanilla ship welder and grinder overrides carry GVK_ToolCore_Tools' values.
+# That mod is not loaded here, so these values are GVK_Settings' own.
+expect world def.errors=none
+hidden-tool LargeShipWelder 4
+hidden-tool LargeShipWelderReskin 4
+hidden-tool SmallShipWelder 2.3
+hidden-tool SmallShipWelderReskin 2.3
+hidden-tool LargeShipGrinder 2.8 1
+hidden-tool LargeShipGrinderReskin 2.8 1
+hidden-tool SmallShipGrinder 2.6 1
+hidden-tool SmallShipGrinderReskin 2.6 1
+xml-same-cost Data/ModAdjuster/CubeBlocks/CubeBlocks_Tools.xml LargeShipWelder LargeShipWelder
+xml-same-cost Data/ModAdjuster/CubeBlocks/CubeBlocks_Tools.xml LargeShipWelderReskin LargeShipWelderReskin
+xml-same-cost Data/ModAdjuster/CubeBlocks/CubeBlocks_Tools.xml SmallShipWelder SmallShipWelder
+xml-same-cost Data/ModAdjuster/CubeBlocks/CubeBlocks_Tools.xml SmallShipWelderReskin SmallShipWelderReskin
